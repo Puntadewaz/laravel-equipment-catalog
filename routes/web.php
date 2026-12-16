@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\EquipmentController;
+use App\Http\Controllers\EquipmentPageController;
 use App\Models\Equipment;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,19 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
+
+// Equipment pages. The list fetches its data from the JSON API below.
+Route::prefix('equipment')->middleware('auth')->group(function () {
+    Route::get('/', [EquipmentPageController::class, 'index'])->name('equipment.index');
+
+    Route::get('create', [EquipmentPageController::class, 'create'])
+        ->middleware('can:create,'.Equipment::class)
+        ->name('equipment.create');
+
+    Route::get('{equipment}/edit', [EquipmentPageController::class, 'edit'])
+        ->middleware('can:update,equipment')
+        ->name('equipment.edit');
+});
 
 // JSON API lives on the web stack so it uses the session cookie and CSRF protection.
 // Guests get a 401 JSON envelope (see bootstrap/app.php).
