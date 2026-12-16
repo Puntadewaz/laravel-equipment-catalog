@@ -1,7 +1,38 @@
 <?php
 
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\EquipmentController;
+use App\Models\Equipment;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
+});
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    // Rate limit against password guessing.
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1');
+});
+
+Route::post('/logout', [LoginController::class, 'destroy'])
+    ->middleware('auth')
+    ->name('logout');
+
+// JSON API lives on the web stack so it uses the session cookie and CSRF protection.
+// Guests get a 401 JSON envelope (see bootstrap/app.php).
+Route::prefix('api')->middleware('auth')->group(function () {
+    Route::get('equipment', [EquipmentController::class, 'index'])->name('api.equipment.index');
+
+    Route::post('equipment', [EquipmentController::class, 'store'])
+        ->middleware('can:create,'.Equipment::class)
+        ->name('api.equipment.store');
+
+    Route::put('equipment/{equipment}', [EquipmentController::class, 'update'])
+        ->middleware('can:update,equipment')
+        ->name('api.equipment.update');
+
+    Route::delete('equipment/{equipment}', [EquipmentController::class, 'destroy'])
+        ->middleware('can:delete,equipment')
+        ->name('api.equipment.destroy');
 });
