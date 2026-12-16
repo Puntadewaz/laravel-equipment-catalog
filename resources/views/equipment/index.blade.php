@@ -73,7 +73,7 @@
 
     {{-- Delete confirmation (admin only) --}}
     @if ($canManage)
-        <dialog class="glass dialog" data-delete-dialog aria-labelledby="delete-title" aria-describedby="delete-desc">
+        <dialog class="glass dialog" role="alertdialog" data-delete-dialog aria-labelledby="delete-title" aria-describedby="delete-desc">
             <h2 id="delete-title" class="dialog-title">Hapus peralatan?</h2>
             <p id="delete-desc">
                 <span data-delete-name></span> akan dihapus dan tidak bisa dikembalikan.

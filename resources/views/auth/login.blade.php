@@ -4,29 +4,53 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login — Katalog Peralatan</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
-    <main>
-        <h1>Login</h1>
+<body class="app-body">
+    <main id="main" class="login-main">
+        <section class="glass login-card" aria-labelledby="login-title">
+            <h1 id="login-title" class="page-title">Masuk</h1>
+            <p class="page-subtitle">Gunakan akun yang diberikan untuk mengakses katalog peralatan.</p>
 
-        <form method="POST" action="{{ route('login') }}" novalidate>
-            @csrf
+            @if ($errors->any())
+                <div class="alert alert--danger" role="alert">
+                    {{ $errors->first() }}
+                </div>
+            @endif
 
-            <div>
-                <label for="email">Email</label>
-                <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required aria-describedby="email-error" @error('email') aria-invalid="true" @enderror>
-                @error('email')
-                    <p id="email-error" role="alert">{{ $message }}</p>
-                @enderror
-            </div>
+            <form method="POST" action="{{ route('login') }}" novalidate class="login-form">
+                @csrf
 
-            <div>
-                <label for="password">Password</label>
-                <input id="password" name="password" type="password" autocomplete="current-password" required>
-            </div>
+                <div class="field">
+                    <label for="email">Email</label>
+                    <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        value="{{ old('email') }}"
+                        autocomplete="username"
+                        required
+                        @error('email') aria-invalid="true" aria-describedby="email-error" @enderror
+                    >
+                    @error('email')
+                        <p id="email-error" class="field-error">{{ $message }}</p>
+                    @enderror
+                </div>
 
-            <button type="submit">Masuk</button>
-        </form>
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Masuk</button>
+            </form>
+        </section>
     </main>
 </body>
 </html>

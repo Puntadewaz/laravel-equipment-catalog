@@ -134,6 +134,56 @@
         max-width: 36rem;
     }
 
+    .login-main {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 1rem;
+    }
+
+    .login-card {
+        width: min(26rem, 100%);
+        padding: 1.75rem;
+    }
+
+    .login-form {
+        margin-top: 1.25rem;
+    }
+
+    .btn-block {
+        width: 100%;
+    }
+
+    .alert {
+        margin-bottom: 1rem;
+        padding: 0.75rem 1rem;
+        border-radius: 0.625rem;
+        font-size: 0.9375rem;
+    }
+
+    .alert--danger {
+        background: #fee2e2;
+        border: 1px solid #fca5a5;
+        color: var(--color-danger);
+    }
+
+    /* Fallback for browsers without backdrop-filter: keep text readable on a solid surface. */
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        .glass {
+            background: rgb(255 255 255 / 0.94);
+        }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+        .glass,
+        .toast,
+        .table-wrap {
+            background: #ffffff;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+    }
+
     .panel {
         padding: 1.25rem;
         margin-bottom: 1rem;
