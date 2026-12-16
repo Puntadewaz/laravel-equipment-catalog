@@ -1,58 +1,225 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Tes Laravel DDMS — Manajemen Peralatan
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi sederhana untuk mengelola data peralatan. Ada dua role:
 
-## About Laravel
+- **admin**: melihat, menambah, mengubah, dan menghapus peralatan.
+- **viewer**: hanya melihat daftar. Percobaan ubah data ditolak di backend (403).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Stack: Laravel 11, PHP 8.2+, MySQL 8 / MariaDB 10.6+, Blade dengan JavaScript `fetch`, Tailwind via Vite, PHPUnit.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Instalasi dan menjalankan
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Butuh PHP 8.2+, Composer, Node.js, dan MySQL/MariaDB yang sudah berjalan.
 
 ```bash
-composer require laravel/boost --dev
+git clone <url-repo>
+cd <nama-folder-repo>
 
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
+
+# Isi konfigurasi database di .env (lihat bagian "Setup database")
+php artisan migrate --seed
+
+npm install
+npm run build        # wajib: aset Vite dipakai layout (public/build tidak di-commit)
+
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Buka `http://127.0.0.1:8000`, lalu login dengan salah satu akun uji di bawah.
 
-## Contributing
+Untuk pengembangan dengan hot reload, jalankan `npm run dev` di terminal terpisah sebagai pengganti `npm run build`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Setup database
 
-## Code of Conduct
+`.env.example` memakai MySQL dengan nama database `ddms`. Buat database dan user lokal Anda sendiri, lalu isi `.env`:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=ddms
+DB_USERNAME=<user-db-lokal>
+DB_PASSWORD=<password-db-lokal>
+```
 
-## Security Vulnerabilities
+```sql
+CREATE DATABASE ddms CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Lalu jalankan `php artisan migrate --seed`. Seeder membuat:
 
-## License
+- 3 kategori: Elektronik, Furnitur, Perlengkapan Kantor
+- 8 peralatan contoh (`EQP-001` sampai `EQP-008`)
+- 2 akun uji (lihat di bawah)
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+`.env` berisi kredensial lokal dan tidak di-commit (sudah ada di `.gitignore`). Jangan memasukkan password pribadi atau API key ke README, commit, atau `.env.example`.
+
+## Akun uji
+
+| Role   | Email                 | Password   | Hak akses                        |
+|--------|-----------------------|------------|----------------------------------|
+| admin  | `admin@example.test`  | `password` | lihat, tambah, ubah, hapus       |
+| viewer | `viewer@example.test` | `password` | lihat saja                       |
+
+Akun ini hanya dibuat untuk pengujian lokal. Seeder melewatinya di environment `production`. Jangan dipakai di lingkungan lain.
+
+## Route
+
+| Method | URI                       | Akses        | Keterangan                         |
+|--------|---------------------------|--------------|------------------------------------|
+| GET    | `/login`                  | tamu         | form login                         |
+| POST   | `/login`                  | tamu         | throttle 5 per menit               |
+| POST   | `/logout`                 | login        |                                    |
+| GET    | `/equipment`              | login        | halaman daftar (data dari API)     |
+| GET    | `/equipment/create`       | admin        | form tambah                        |
+| GET    | `/equipment/{id}/edit`    | admin        | form ubah                          |
+| GET    | `/api/equipment`          | login        | daftar peralatan (JSON)            |
+| POST   | `/api/equipment`          | admin        | tambah (JSON)                      |
+| PUT    | `/api/equipment/{id}`     | admin        | ubah (JSON)                        |
+| DELETE | `/api/equipment/{id}`     | admin        | hapus (JSON)                       |
+
+Penegakan hak akses ada di backend (middleware `can:`), tidak hanya di tampilan.
+
+Untuk menulis data, pakai endpoint `/api/equipment`. Endpoint ini memakai sesi login (cookie) dan CSRF token, bukan token API.
+
+## Mencoba API dengan curl
+
+Contoh di bawah sudah dijalankan terhadap server lokal dengan SQLite (lihat bagian "Status verifikasi"). Ganti `BASE` jika port atau host berbeda.
+
+```bash
+BASE=http://127.0.0.1:8000
+JAR=/tmp/ddms-viewer.txt     # cookie jar sementara; hapus setelah dipakai
+```
+
+**1. Tamu (belum login) ditolak dengan 401**
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" "$BASE/api/equipment" -H "Accept: application/json"
+# 401
+```
+
+**2. Login.** Ambil `_token` dari form login, lalu kirim bersama email dan password. Cookie sesi disimpan di `$JAR`.
+
+```bash
+TOKEN=$(curl -s -c "$JAR" -b "$JAR" "$BASE/login" | grep -o 'name="_token" value="[^"]*"' | sed 's/.*value="//;s/"$//')
+
+curl -s -c "$JAR" -b "$JAR" -X POST "$BASE/login" \
+  --data-urlencode "_token=$TOKEN" \
+  --data-urlencode "email=viewer@example.test" \
+  --data-urlencode "password=password" \
+  -o /dev/null -w "%{http_code}\n"
+# 302 (redirect ke /) berarti login berhasil
+```
+
+**3. Daftar peralatan (viewer, 200)**
+
+```bash
+curl -s -b "$JAR" "$BASE/api/equipment" -H "Accept: application/json"
+```
+
+Contoh respons:
+
+```json
+{
+  "success": true,
+  "message": "Daftar peralatan berhasil dimuat.",
+  "data": [
+    {"id": 1, "code": "EQP-001", "name": "Laptop Kerja 14 inci",
+     "category": {"id": 1, "name": "Elektronik"}, "is_active": true}
+  ],
+  "meta": {"current_page": 1, "last_page": 1, "per_page": 20, "total": 8}
+}
+```
+
+**4. Tambah data (viewer, 403)**
+
+Write memerlukan header `X-CSRF-TOKEN`. Nilainya diambil dari `<meta name="csrf-token">` di halaman `/equipment`, bukan dari cookie `XSRF-TOKEN`.
+
+```bash
+CSRF=$(curl -s -b "$JAR" -c "$JAR" "$BASE/equipment" | grep -o 'name="csrf-token" content="[^"]*"' | sed 's/.*content="//;s/"$//')
+
+curl -s -b "$JAR" -X POST "$BASE/api/equipment" \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -H "X-CSRF-TOKEN: $CSRF" \
+  -d '{"code":"EQ-901","name":"Gergaji","category_id":1,"is_active":true}'
+# 403, code: FORBIDDEN
+```
+
+**5. Tambah data (admin, 201)**
+
+Login sebagai admin dengan cara yang sama seperti langkah 2, tetapi pakai jar terpisah dan email `admin@example.test`:
+
+```bash
+ADMIN_JAR=/tmp/ddms-admin.txt
+TOKEN=$(curl -s -c "$ADMIN_JAR" -b "$ADMIN_JAR" "$BASE/login" | grep -o 'name="_token" value="[^"]*"' | sed 's/.*value="//;s/"$//')
+curl -s -c "$ADMIN_JAR" -b "$ADMIN_JAR" -X POST "$BASE/login" \
+  --data-urlencode "_token=$TOKEN" \
+  --data-urlencode "email=admin@example.test" \
+  --data-urlencode "password=password" -o /dev/null -w "%{http_code}\n"
+CSRF_ADMIN=$(curl -s -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/equipment" | grep -o 'name="csrf-token" content="[^"]*"' | sed 's/.*content="//;s/"$//')
+
+curl -s -b "$ADMIN_JAR" -X POST "$BASE/api/equipment" \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -H "X-CSRF-TOKEN: $CSRF_ADMIN" \
+  -d '{"code":"EQ-900","name":"Gergaji","category_id":1,"is_active":true}'
+# 201
+```
+
+**6. Kode duplikat (admin, 422)**
+
+Mengirim lagi `code` yang sama dengan langkah 5 menghasilkan:
+
+```json
+{"success": false, "message": "Data tidak valid.", "code": "VALIDATION_FAILED",
+ "errors": {"code": ["The code has already been taken."]}, "requestId": "..."}
+```
+
+**7. Ubah tanpa mengganti kode (admin, 200)**
+
+```bash
+curl -s -b /tmp/ddms-admin.txt -X PUT "$BASE/api/equipment/<id>" \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -H "X-CSRF-TOKEN: $CSRF_ADMIN" \
+  -d '{"code":"EQ-900","name":"Gergaji Baru","category_id":1,"is_active":true}'
+# 200
+```
+
+Setelah selesai, hapus cookie jar sementara: `rm -f /tmp/ddms-*.txt`.
+
+## Perintah tes
+
+```bash
+php artisan test                                        # semua tes
+php artisan test --filter=EquipmentAcceptanceTest       # 3 tes wajib
+php artisan test --filter=EquipmentAccessTest           # hak akses dan API
+```
+
+Tes memakai SQLite `:memory:` (lihat `phpunit.xml`), jadi tidak menyentuh database MySQL lokal.
+
+Tes wajib (`tests/Feature/Equipment/EquipmentAcceptanceTest.php`):
+
+1. Viewer tidak bisa mengubah data lewat backend: POST, PUT, dan DELETE mendapat 403, dan database tidak berubah.
+2. Admin menambah peralatan dengan kode yang sudah ada: ditolak dengan 422 dan error pada `code`.
+3. Admin mengubah peralatan tanpa mengganti kode: berhasil (200).
+
+## Status verifikasi
+
+Yang sudah diverifikasi:
+
+- `php artisan test`: 36 tes lulus, 0 gagal (termasuk 3 tes wajib).
+- Alur curl di bagian "Mencoba API" dijalankan end-to-end di salinan scratch dengan SQLite: tamu 401, admin 201/422/200, viewer 403.
+- Layout login di lebar desktop dan ponsel (screenshot).
+
+Yang belum diverifikasi:
+
+- Uji manual CRUD di browser, termasuk alur tambah, ubah, dan hapus dari UI.
+- Tampilan lengkap halaman daftar dan form di desktop dan ponsel.
+- Respons halaman web (403/404) untuk akses viewer ke `/equipment/create` dan `/equipment/{id}/edit`.
+
+## Catatan
+
+- Kontrak JSON di atas mengikuti implementasi saat ini. Spesifikasi tertulis menyebut field tambahan (`status_label`, `updated_at`, `can`) yang belum ada di respons.
+- Bagian catatan penggunaan AI belum diisi.
