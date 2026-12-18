@@ -454,13 +454,13 @@
         margin: 0 auto;
     }
 
-    /* Mobile uses the FAB instead. The .btn prefix raises specificity above .btn's display rule. */
-    .btn.page-header__action {
+    /* Equipment uses a FAB on mobile. Only that page opts in to hiding the header button. */
+    .btn.page-header__action--desktop-only {
         display: none;
     }
 
     @media (min-width: 48rem) {
-        .btn.page-header__action {
+        .btn.page-header__action--desktop-only {
             display: inline-flex;
         }
     }
@@ -1153,10 +1153,23 @@
         margin-bottom: 1rem;
     }
 
+    /* Scrolls horizontally on narrow screens so wide tables stay reachable. */
     .table-wrap {
-        display: none;
-        overflow: hidden;
+        display: block;
+        overflow-x: auto;
         margin-bottom: 1rem;
+    }
+
+    /* Equipment shows cards on mobile instead of the table. */
+    .table-wrap.table-wrap--desktop-only {
+        display: none;
+    }
+
+    @media (min-width: 48rem) {
+        .table-wrap.table-wrap--desktop-only {
+            display: block;
+            overflow: hidden;
+        }
     }
 
     .data-table {
@@ -1269,10 +1282,6 @@
 
     /* Mobile shows cards, desktop shows the table. */
     @media (min-width: 48rem) {
-        .table-wrap {
-            display: block;
-        }
-
         .equipment-cards {
             display: none;
         }

@@ -18,7 +18,7 @@
             <p class="page-subtitle">Kelola dan pantau seluruh peralatan.</p>
         </div>
         @if ($canManage)
-            <a href="{{ route('equipment.create') }}" class="btn btn-primary page-header__action">
+            <a href="{{ route('equipment.create') }}" class="btn btn-primary page-header__action page-header__action--desktop-only">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 Tambah peralatan
             </a>
@@ -199,7 +199,7 @@
 
     {{-- Data: table on desktop, cards on mobile --}}
     <div data-state="data" hidden>
-        <div class="glass table-wrap">
+        <div class="glass table-wrap table-wrap--desktop-only">
             <table class="data-table">
                 <caption class="sr-only">Daftar peralatan</caption>
                 <thead>
