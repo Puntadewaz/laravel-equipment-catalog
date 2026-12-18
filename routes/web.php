@@ -6,8 +6,9 @@ use App\Http\Controllers\EquipmentPageController;
 use App\Models\Equipment;
 use Illuminate\Support\Facades\Route;
 
+// Guests are sent to /login by the auth middleware on /equipment.
 Route::get('/', function () {
-    return view('welcome');
+    return redirect('/equipment');
 });
 
 Route::middleware('guest')->group(function () {

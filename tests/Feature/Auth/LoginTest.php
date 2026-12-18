@@ -27,9 +27,25 @@ class LoginTest extends TestCase
         ]);
 
         $this->post('/login', ['email' => 'admin@example.test', 'password' => 'secret-password'])
-            ->assertRedirect('/');
+            ->assertRedirect('/equipment');
 
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_root_redirects_guest_to_login_via_equipment(): void
+    {
+        $this->get('/')
+            ->assertRedirect('/equipment');
+
+        $this->get('/equipment')
+            ->assertRedirect('/login');
+    }
+
+    public function test_root_redirects_authenticated_user_to_equipment(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/')
+            ->assertRedirect('/equipment');
     }
 
     public function test_wrong_password_is_rejected_with_generic_message(): void

@@ -36,7 +36,7 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended('/');
+        return redirect()->intended('/equipment');
     }
 
     public function destroy(Request $request): RedirectResponse
