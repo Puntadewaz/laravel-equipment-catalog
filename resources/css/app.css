@@ -15,19 +15,17 @@
  *
  * Contrast notes (WCAG 2.2 AA, normal text needs 4.5:1):
  * - --text-3 (#526074) is about 5.7:1 on the lightest mesh. Lighter greys fail.
- * - --primary (#5b4bd5) gives white text about 6.1:1. --accent (#7c6cf2) is only
- *   about 4.0:1 with white, so it is for non-text accents, never for button text.
+ * - --primary (#3D5BD9) gives white text about 5.7:1. --accent (#8FA8FF) is only
+ *   about 2.3:1 with white, so it is for non-text accents, never for button text.
  * - --danger (#be123c) gives white text about 6.3:1. --danger-text is for text on light.
  */
 :root {
     color-scheme: light;
 
-    --bg-1: #f7f5ff;
-    --bg-2: #eef5ff;
-    --mesh-lavender: #e9e4ff;
-    --mesh-sky: #dcebff;
-    --mesh-peach: #ffe5d9;
-    --mesh-mint: #dff7ec;
+    --bg-base: #F5F7FB;
+    --mesh-lavender: #E9E4FF;
+    --mesh-sky: #DCEBFF;
+    --mesh-mint: #DFF7EC;
 
     --glass: rgb(255 255 255 / 0.55);
     --glass-strong: rgb(255 255 255 / 0.7);
@@ -39,20 +37,36 @@
     --text-2: #475569;
     --text-3: #526074;
 
-    --primary: #5b4bd5;
-    --primary-hover: #4c3dc4;
-    --accent: #7c6cf2;
+    --primary: #3D5BD9;
+    --primary-hover: #2F4BC4;
+    --accent: #8FA8FF;
+    --accent-strong: #6B8AFD;
     --danger: #be123c;
     --danger-hover: #9f1239;
     --danger-text: #9f1239;
-    --focus: #4f46e5;
+    --focus: #3D5BD9;
+
+    /* Category and status tones. Text is always dark on these fills. */
+    --cat-green-bg: #CDEBD8;
+    --cat-green-text: #1F4D35;
+    --cat-green-line: #B5DCC3;
+    --cat-blue-bg: #D6E8FF;
+    --cat-blue-text: #1E3A8A;
+    --cat-blue-line: #B8D4F5;
+    --cat-warm-bg: #FCE7D6;
+    --cat-warm-text: #7C3A12;
+    --cat-warm-line: #F3CFB0;
+    --status-active-bg: #DCEFE3;
+    --status-active-text: #2F6B47;
+    --status-inactive-bg: #EEEBE7;
+    --status-inactive-text: #57534E;
 
     --radius-sm: 8px;
     --radius-md: 12px;
     --radius-lg: 16px;
     --radius-xl: 20px;
 
-    --shadow-glass: 0 8px 32px rgb(99 102 241 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.8);
+    --shadow-glass: 0 8px 32px rgb(61 91 217 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.8);
 }
 
 @layer base {
@@ -64,11 +78,11 @@
         min-height: 100dvh;
         color: var(--text-1);
         background:
-            radial-gradient(60% 50% at 8% 0%, var(--mesh-lavender) 0%, transparent 60%),
-            radial-gradient(50% 40% at 95% 8%, var(--mesh-sky) 0%, transparent 60%),
-            radial-gradient(55% 45% at 85% 100%, var(--mesh-peach) 0%, transparent 60%),
+            radial-gradient(35% 30% at 8% 0%, var(--mesh-lavender) 0%, transparent 60%),
+            radial-gradient(70% 55% at 95% 8%, var(--mesh-sky) 0%, transparent 62%),
+            radial-gradient(60% 50% at 85% 100%, var(--mesh-sky) 0%, transparent 60%),
             radial-gradient(50% 45% at 4% 100%, var(--mesh-mint) 0%, transparent 60%),
-            linear-gradient(180deg, var(--bg-1), var(--bg-2));
+            var(--bg-base);
         background-attachment: fixed;
     }
 
@@ -178,9 +192,9 @@
         width: 2rem;
         height: 2rem;
         border-radius: var(--radius-md);
-        background: linear-gradient(135deg, var(--accent) 0%, #3b6fd0 100%);
+        background: linear-gradient(135deg, var(--accent-strong) 0%, var(--primary) 100%);
         color: #fff;
-        box-shadow: 0 8px 24px -8px rgb(91 75 213 / 0.4);
+        box-shadow: 0 8px 24px -8px rgb(61 91 217 / 0.4);
     }
 
     .brand__mark--lg {
@@ -230,7 +244,7 @@
 
     .nav-link[aria-current='page'] {
         background: rgb(255 255 255 / 0.85);
-        box-shadow: 0 1px 2px rgb(30 41 59 / 0.06), 0 4px 12px rgb(99 102 241 / 0.1);
+        box-shadow: 0 1px 2px rgb(30 41 59 / 0.06), 0 4px 12px rgb(61 91 217 / 0.1);
         color: var(--text-1);
     }
 
@@ -281,7 +295,7 @@
         width: 2rem;
         height: 2rem;
         border-radius: 999px;
-        background: linear-gradient(135deg, var(--accent) 0%, #3b6fd0 100%);
+        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
         color: #fff;
         font-size: 0.8125rem;
         font-weight: 600;
@@ -298,8 +312,8 @@
     }
 
     .role-badge--admin {
-        background: #e0e7ff;
-        color: #3730a3;
+        background: var(--mesh-sky);
+        color: var(--primary-hover);
     }
 
     .role-badge--viewer {
@@ -458,7 +472,7 @@
     .btn-primary {
         background: var(--primary);
         color: #fff;
-        box-shadow: 0 8px 24px -8px rgb(91 75 213 / 0.4);
+        box-shadow: 0 8px 24px -8px rgb(61 91 217 / 0.4);
     }
 
     .btn-primary:hover:not(:disabled) {
@@ -540,7 +554,7 @@
         border-radius: 999px;
         background: var(--primary);
         color: #fff;
-        box-shadow: 0 12px 32px -8px rgb(91 75 213 / 0.45);
+        box-shadow: 0 12px 32px -8px rgb(61 91 217 / 0.45);
         text-decoration: none;
     }
 
@@ -599,7 +613,7 @@
     .field select:focus {
         outline: none;
         border-color: var(--focus);
-        box-shadow: 0 0 0 3px rgb(91 75 213 / 0.25);
+        box-shadow: 0 0 0 3px rgb(61 91 217 / 0.25);
     }
 
     .field select option {
@@ -812,23 +826,23 @@
     }
 
     .stat__chip--indigo {
-        background: #e9e4ff;
-        color: #4c3dc4;
+        background: var(--mesh-sky);
+        color: var(--primary-hover);
     }
 
     .stat__chip--emerald {
-        background: #dff7ec;
-        color: #166534;
+        background: var(--status-active-bg);
+        color: var(--status-active-text);
     }
 
     .stat__chip--rose {
-        background: #ffe5d9;
-        color: #9a3412;
+        background: var(--status-inactive-bg);
+        color: var(--status-inactive-text);
     }
 
     .stat__chip--cyan {
-        background: #dcebff;
-        color: #1e40af;
+        background: var(--cat-blue-bg);
+        color: var(--cat-blue-text);
     }
 
     .stat__label {
@@ -1036,16 +1050,16 @@
         gap: 0.375rem;
         min-height: 2rem;
         padding: 0 0.625rem;
-        border: 1px solid rgb(91 75 213 / 0.3);
+        border: 1px solid rgb(61 91 217 / 0.3);
         border-radius: 999px;
-        background: rgb(124 108 242 / 0.14);
-        color: #3730a3;
+        background: rgb(107 138 253 / 0.14);
+        color: var(--primary-hover);
         font-size: 0.8125rem;
         cursor: pointer;
     }
 
     .chip:hover {
-        background: rgb(124 108 242 / 0.24);
+        background: rgb(107 138 253 / 0.24);
     }
 
     /* ---------- Panels, tables, cards ---------- */
@@ -1097,7 +1111,7 @@
     }
 
     .data-table tbody tr:hover {
-        background: rgb(124 108 242 / 0.06);
+        background: rgb(107 138 253 / 0.06);
     }
 
     .data-table td.cell-actions,
@@ -1192,12 +1206,12 @@
         white-space: nowrap;
     }
 
-    .badge-cat--0 { background: #e9e4ff; color: #4c3dc4; border-color: #d5ccff; }
-    .badge-cat--1 { background: #dcebff; color: #1e40af; border-color: #bfd7ff; }
-    .badge-cat--2 { background: #f3e8ff; color: #6b21a8; border-color: #e4d0ff; }
-    .badge-cat--3 { background: #fef3c7; color: #854d0e; border-color: #fce59a; }
-    .badge-cat--4 { background: #dff7ec; color: #166534; border-color: #bdebd3; }
-    .badge-cat--5 { background: #fce7f3; color: #9d174d; border-color: #f9cde5; }
+    .badge-cat--0 { background: var(--cat-green-bg); color: var(--cat-green-text); border-color: var(--cat-green-line); }
+    .badge-cat--1 { background: var(--cat-blue-bg); color: var(--cat-blue-text); border-color: var(--cat-blue-line); }
+    .badge-cat--2 { background: var(--cat-warm-bg); color: var(--cat-warm-text); border-color: var(--cat-warm-line); }
+    .badge-cat--3 { background: var(--cat-green-bg); color: var(--cat-green-text); border-color: var(--cat-green-line); }
+    .badge-cat--4 { background: var(--cat-blue-bg); color: var(--cat-blue-text); border-color: var(--cat-blue-line); }
+    .badge-cat--5 { background: var(--cat-warm-bg); color: var(--cat-warm-text); border-color: var(--cat-warm-line); }
 
     .status-pill {
         display: inline-flex;
@@ -1219,13 +1233,13 @@
     }
 
     .status-pill--active {
-        background: #dff7ec;
-        color: #166534;
+        background: var(--status-active-bg);
+        color: var(--status-active-text);
     }
 
     .status-pill--inactive {
-        background: rgb(100 116 139 / 0.16);
-        color: #334155;
+        background: var(--status-inactive-bg);
+        color: var(--status-inactive-text);
     }
 
     .pagination {
@@ -1305,8 +1319,8 @@
         width: 3rem;
         height: 3rem;
         border-radius: 999px;
-        background: linear-gradient(135deg, #e9e4ff, #dcebff);
-        color: #4c3dc4;
+        background: linear-gradient(135deg, var(--mesh-sky), var(--mesh-mint));
+        color: var(--primary-hover);
     }
 
     .state-panel__icon--danger {
@@ -1402,7 +1416,7 @@
 
     .toast {
         padding: 0.875rem 1rem;
-        border-left: 4px solid #10b981;
+        border-left: 4px solid var(--status-active-text);
         color: var(--text-1);
         font-size: 0.875rem;
         overflow-wrap: anywhere;
