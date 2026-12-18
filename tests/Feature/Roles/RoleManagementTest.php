@@ -79,7 +79,8 @@ class RoleManagementTest extends TestCase
             ->post('/roles', ['name' => 'ADMIN', 'permissions' => []])
             ->assertSessionHasErrors('name');
 
-        $this->assertDatabaseMissing('roles', ['name' => 'ADMIN']);
+        // Count instead of a name lookup: MySQL collations compare names case-insensitively.
+        $this->assertSame(2, Role::query()->count(), 'Role baru tidak boleh tersimpan.');
     }
 
     public function test_unknown_permission_name_is_rejected(): void
