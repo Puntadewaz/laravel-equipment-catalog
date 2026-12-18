@@ -26,15 +26,16 @@ class EquipmentAccessTest extends TestCase
     {
         $this->getJson('/api/equipment')
             ->assertUnauthorized()
-            ->assertJson(['success' => false, 'code' => 'UNAUTHENTICATED'])
-            ->assertJsonStructure(['success', 'message', 'code', 'errors', 'requestId']);
+            ->assertExactJson(['message' => 'Unauthenticated.']);
     }
 
     public function test_guest_gets_401_on_write(): void
     {
         $item = $this->createEquipment();
 
-        $this->postJson('/api/equipment', $this->payload('EQP-NEW'))->assertUnauthorized();
+        $this->postJson('/api/equipment', $this->payload('EQP-NEW'))
+            ->assertUnauthorized()
+            ->assertExactJson(['message' => 'Unauthenticated.']);
         $this->putJson("/api/equipment/{$item->id}", $this->payload('EQP-X'))->assertUnauthorized();
         $this->deleteJson("/api/equipment/{$item->id}")->assertUnauthorized();
 

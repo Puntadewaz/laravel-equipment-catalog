@@ -35,7 +35,8 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return match (true) {
-                $e instanceof AuthenticationException => ApiResponse::error('UNAUTHENTICATED', 'Silakan login terlebih dahulu.', 401),
+                // 401 follows the spec from AFO-216: a bare { "message": "Unauthenticated." }.
+                $e instanceof AuthenticationException => response()->json(['message' => 'Unauthenticated.'], 401),
                 $e instanceof AuthorizationException, $e instanceof AccessDeniedHttpException => ApiResponse::error('FORBIDDEN', 'Anda tidak memiliki akses untuk aksi ini.', 403),
                 $e instanceof ValidationException => ApiResponse::error('VALIDATION_FAILED', 'Data tidak valid.', 422, $e->errors()),
                 $e instanceof ModelNotFoundException, $e instanceof NotFoundHttpException => ApiResponse::error('NOT_FOUND', 'Data tidak ditemukan.', 404),
