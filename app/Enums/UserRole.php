@@ -8,14 +8,14 @@ enum UserRole: string
     case Viewer = 'viewer';
 
     /**
-     * Abilities granted to this role. Equipment write rules live in EquipmentPolicy.
+     * Abilities granted to this role. Read access needs no ability: every signed-in user has it.
      *
      * @return list<Ability>
      */
     public function abilities(): array
     {
         return match ($this) {
-            self::Admin => [Ability::ManageCategories, Ability::ManageUsers],
+            self::Admin => [Ability::ManageEquipment, Ability::ManageCategories, Ability::ManageUsers],
             self::Viewer => [],
         };
     }

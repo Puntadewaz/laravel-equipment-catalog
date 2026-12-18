@@ -2,30 +2,32 @@
 
 namespace App\Policies;
 
-use App\Enums\UserRole;
+use App\Enums\Ability;
 use App\Models\Equipment;
 use App\Models\User;
 
 /**
  * Viewer may read equipment (read access is granted by the `auth`
- * middleware on the route). Only admins may create, update or delete,
- * and only admins may see the equipment code.
+ * middleware on the route). Only users with `equipment.manage` may create,
+ * update or delete, and only them may see the equipment code.
+ *
+ * The role-to-ability mapping lives in UserRole::abilities().
  */
 class EquipmentPolicy
 {
     public function create(User $user): bool
     {
-        return $this->isAdmin($user);
+        return $this->canManageEquipment($user);
     }
 
     public function update(User $user, Equipment $equipment): bool
     {
-        return $this->isAdmin($user);
+        return $this->canManageEquipment($user);
     }
 
     public function delete(User $user, Equipment $equipment): bool
     {
-        return $this->isAdmin($user);
+        return $this->canManageEquipment($user);
     }
 
     /**
@@ -33,11 +35,11 @@ class EquipmentPolicy
      */
     public function viewCode(User $user): bool
     {
-        return $this->isAdmin($user);
+        return $this->canManageEquipment($user);
     }
 
-    private function isAdmin(User $user): bool
+    private function canManageEquipment(User $user): bool
     {
-        return $user->role === UserRole::Admin;
+        return in_array(Ability::ManageEquipment, $user->role->abilities(), true);
     }
 }

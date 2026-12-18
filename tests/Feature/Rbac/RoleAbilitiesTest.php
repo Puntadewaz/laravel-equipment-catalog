@@ -26,6 +26,7 @@ class RoleAbilitiesTest extends TestCase
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);
 
+        $this->assertTrue(Gate::forUser($admin)->allows(Ability::ManageEquipment->value));
         $this->assertTrue(Gate::forUser($admin)->allows(Ability::ManageCategories->value));
         $this->assertTrue(Gate::forUser($admin)->allows(Ability::ManageUsers->value));
     }
@@ -35,6 +36,7 @@ class RoleAbilitiesTest extends TestCase
         $viewer = User::factory()->create(['role' => UserRole::Viewer]);
 
         $this->assertSame([], UserRole::Viewer->abilities());
+        $this->assertTrue(Gate::forUser($viewer)->denies(Ability::ManageEquipment->value));
         $this->assertTrue(Gate::forUser($viewer)->denies(Ability::ManageCategories->value));
         $this->assertTrue(Gate::forUser($viewer)->denies(Ability::ManageUsers->value));
     }

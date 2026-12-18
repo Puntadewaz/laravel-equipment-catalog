@@ -10,6 +10,7 @@ namespace App\Enums;
  */
 enum Ability: string
 {
+    case ManageEquipment = 'equipment.manage';
     case ManageCategories = 'categories.manage';
     case ManageUsers = 'users.manage';
 }

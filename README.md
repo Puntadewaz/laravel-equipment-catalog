@@ -1,9 +1,11 @@
 # Tes Laravel DDMS — Manajemen Peralatan
 
-Aplikasi sederhana untuk mengelola data peralatan. Ada dua role:
+Aplikasi sederhana untuk mengelola data peralatan, kategorinya, dan akun penggunanya. Ada dua role:
 
-- **admin**: melihat, menambah, mengubah, dan menghapus peralatan.
-- **viewer**: hanya melihat daftar dan detail. Form ubah tampil dalam mode baca saja. Percobaan ubah data ditolak di backend (403). Viewer tidak melihat kode peralatan sama sekali: kode tidak ada di UI maupun di respons API.
+- **admin**: mengelola peralatan, kategori (tambah, ubah, hapus), dan pengguna (tambah, ubah, nonaktifkan, hapus, atur role).
+- **viewer**: hanya melihat daftar dan detail peralatan serta daftar kategori. Form ubah peralatan tampil dalam mode baca saja. Percobaan ubah data ditolak di backend (403). Viewer tidak melihat kode peralatan sama sekali: kode tidak ada di UI maupun di respons API. Viewer tidak melihat menu Pengguna.
+
+Semua user yang sudah login dapat membuka **Profil** untuk mengubah nama, email, dan password.
 
 Stack: Laravel 11, PHP 8.2+, MySQL 8 / MariaDB 10.6+, Blade dengan JavaScript `fetch`, Tailwind via Vite, PHPUnit.
 
@@ -61,8 +63,8 @@ Lalu jalankan `php artisan migrate --seed`. Seeder membuat:
 
 | Role   | Email                 | Password   | Hak akses                        |
 |--------|-----------------------|------------|----------------------------------|
-| admin  | `admin@example.test`  | `password` | lihat, tambah, ubah, hapus       |
-| viewer | `viewer@example.test` | `password` | lihat saja                       |
+| admin  | `admin@example.test`  | `password` | peralatan (lihat, tambah, ubah, hapus), kategori, pengguna |
+| viewer | `viewer@example.test` | `password` | lihat peralatan dan kategori saja; profil sendiri |
 
 Akun ini hanya dibuat untuk pengujian lokal. Seeder melewatinya di environment `production`. Jangan dipakai di lingkungan lain.
 
@@ -82,6 +84,72 @@ Akun ini hanya dibuat untuk pengujian lokal. Seeder melewatinya di environment `
 | DELETE | `/api/equipment/{id}`     | admin        | hapus (JSON)                       |
 
 Penegakan hak akses ada di backend (middleware `can:` pada POST/PUT/DELETE), tidak hanya di tampilan. Viewer yang membuka `/equipment/{id}/edit` mendapat halaman baca saja (200), dengan field nama, kategori, dan status yang `readonly`/`disabled`, tanpa field kode dan tanpa tombol simpan.
+
+## Kategori, pengguna, dan profil (AFO-231)
+
+### Hak akses (RBAC)
+
+Hak per aksi didefinisikan di satu tempat:
+
+- `App\Enums\Ability`: daftar izin. Setiap case menjadi Gate (didaftarkan di `AppServiceProvider`).
+- `App\Enums\UserRole::abilities()`: pemetaan role ke izin.
+- Route memakai `can:<izin>` (`categories.manage`, `users.manage`), dan `EquipmentPolicy` memakai `equipment.manage`.
+
+Tidak ada role builder dinamis: role hanya `admin` dan `viewer`. Menambah izin baru berarti menambah case di `Ability` dan memetakannya di `UserRole::abilities()`.
+
+| Aksi                                  | Admin | Viewer |
+|---------------------------------------|:-----:|:------:|
+| Lihat daftar peralatan dan kategori   | ya    | ya     |
+| Tambah, ubah, hapus peralatan         | ya    | 403    |
+| Tambah, ubah, hapus kategori          | ya    | 403    |
+| Kelola pengguna (`/users`)            | ya    | 403    |
+| Ubah profil dan password sendiri      | ya    | ya     |
+
+### Route baru (web, sesi login)
+
+| Method | URI                          | Akses        | Keterangan                  |
+|--------|------------------------------|--------------|-----------------------------|
+| GET    | `/categories`                | login        | daftar kategori             |
+| GET    | `/categories/create`         | admin        | form tambah (viewer: 403)   |
+| POST   | `/categories`                | admin        | tambah                      |
+| GET    | `/categories/{id}/edit`      | admin        | form ubah                   |
+| PUT    | `/categories/{id}`           | admin        | ubah                        |
+| DELETE | `/categories/{id}`           | admin        | hapus                       |
+| GET    | `/users`                     | admin        | daftar pengguna             |
+| GET    | `/users/create`              | admin        | form tambah                 |
+| POST   | `/users`                     | admin        | tambah                      |
+| GET    | `/users/{id}/edit`           | admin        | form ubah                   |
+| PUT    | `/users/{id}`                | admin        | ubah                        |
+| DELETE | `/users/{id}`                | admin        | hapus                       |
+| GET    | `/profile`                   | login        | profil sendiri              |
+| PUT    | `/profile`                   | login        | ubah nama dan email         |
+| PUT    | `/profile/password`          | login        | ganti password              |
+
+Halaman ini memakai form biasa (POST/PUT/DELETE dengan `@csrf`). Error validasi dikembalikan ke form, dan aturan bisnis yang gagal ditampilkan sebagai pesan di halaman.
+
+### Kategori (`/categories`)
+
+- Nama wajib, maksimal 100 karakter, dan unik (setelah spasi di awal dan akhir dibuang).
+- Kategori yang masih dipakai peralatan tidak bisa dihapus. Halaman menampilkan jumlah peralatan yang memakainya. Foreign key `restrictOnDelete` di database tetap menjadi penjaga terakhir.
+
+### Pengguna (`/users`, admin)
+
+- Admin bisa menambah pengguna (dengan password awal, minimal 8 karakter), mengubah nama, email, role, dan status aktif, serta menghapus pengguna.
+- Pengguna nonaktif tidak bisa login. Sesi yang sudah berjalan diakhiri pada request berikutnya (`EnsureUserIsActive`).
+- Aturan akun di `App\Services\UserAccountService`:
+  - Admin tidak bisa menghapus, menonaktifkan, atau menurunkan role akunnya sendiri.
+  - Minimal harus ada satu admin aktif. Pengecekan berjalan dalam transaksi dengan `lockForUpdate`, sehingga dua admin yang bertindak bersamaan tidak bisa sama-sama menghapus admin terakhir.
+- Mengatur password pengguna lain belum tersedia (lihat "Belum selesai").
+
+### Profil (`/profile`, semua role)
+
+- Ubah nama dan email. Email harus unik di antara akun.
+- Ganti password: wajib password lama (diperiksa di server), konfirmasi yang sama, minimal 8 karakter, dan berbeda dari password lama.
+- Setelah password diganti, sesi di perangkat lain untuk akun itu diakhiri (`AuthenticateSession`). Sesi saat ini tetap aktif.
+
+### Migrasi
+
+`2026_12_18_000001_add_is_active_to_users_table` menambahkan `users.is_active` (boolean, default `true`). Perubahan ini aditif: akun yang sudah ada tetap aktif. Rollback hanya menghapus kolom itu.
 
 ## Aturan kode peralatan
 
@@ -260,7 +328,9 @@ Tes wajib (`tests/Feature/Equipment/EquipmentAcceptanceTest.php`):
 
 Yang sudah diverifikasi:
 
-- `php artisan test`: 63 tes lulus, 0 gagal (termasuk 3 tes wajib dan tes kode baru).
+- `php artisan test`: 107 tes lulus, 0 gagal. Termasuk 3 tes wajib (`EquipmentAcceptanceTest`) dan tes untuk kategori, profil, pengguna, dan RBAC.
+- Migrasi maju, rollback satu langkah, dan migrasi ulang berhasil. `migrate:fresh --seed` berhasil, dan seeder bisa dijalankan ulang tanpa duplikasi. Semua dijalankan di SQLite scratch, bukan database MySQL.
+- `npm run build` berhasil.
 - `npm run build` berhasil.
 - Alur curl viewer (daftar, search, filter, 422 untuk filter tidak valid, edit readonly 200, POST/PUT/DELETE 403) dijalankan terhadap `php artisan serve` dengan SQLite scratch, bukan database MySQL.
 - Screenshot headless Chromium (1440px dan 375px) untuk login, daftar viewer (tanpa kode), daftar admin (dengan kode), sheet filter mobile, dan form ubah (kode terkunci untuk admin, tanpa kode untuk viewer). Tidak ada error JavaScript di console pada alur ini.
@@ -268,6 +338,8 @@ Yang sudah diverifikasi:
 
 Yang belum diverifikasi:
 
+- Halaman kategori, pengguna, dan profil belum diuji di browser (screenshot atau klik manual). Tes fitur mencakup HTTP, status 403, validasi, dan aturan bisnis, tetapi tidak mencakup tampilan.
+- Admin belum bisa mengatur ulang password pengguna lain. Hanya password awal saat membuat akun dan penggantian password oleh pengguna sendiri.
 - Uji manual CRUD di browser, termasuk alur tambah, ubah, dan hapus dari UI.
 - Perilaku JavaScript yang belum diuji di browser: urutan respons saat filter cepat berganti, state error (server mati), dan hapus data dari UI.
 - Sheet filter mobile: tombol Filter dan tampilan sudah dibuka, tetapi Esc, focus trap, dan Terapkan belum diuji secara interaktif.
