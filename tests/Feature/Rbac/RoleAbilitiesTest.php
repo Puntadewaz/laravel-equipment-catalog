@@ -50,6 +50,21 @@ class RoleAbilitiesTest extends TestCase
         }
     }
 
+    public function test_reseeding_keeps_admin_changes_but_restores_admin_core(): void
+    {
+        $this->seed(RoleSeeder::class);
+
+        $admin = Role::query()->where('slug', Role::ADMIN)->firstOrFail();
+        $admin->permissions()->detach(Permission::query()->where('name', Ability::DeleteEquipment->value)->value('id'));
+        $admin->permissions()->detach(Permission::query()->where('name', Ability::ManageRoles->value)->value('id'));
+
+        $this->seed(RoleSeeder::class);
+
+        $granted = $admin->fresh()->permissions()->pluck('name')->all();
+        $this->assertNotContains(Ability::DeleteEquipment->value, $granted, 'Re-seed tidak boleh mencabut perubahan admin.');
+        $this->assertContains(Ability::ManageRoles->value, $granted, 'Hak inti admin harus dipulihkan.');
+    }
+
     public function test_seeded_permissions_match_the_ability_enum(): void
     {
         $this->seed(RoleSeeder::class);

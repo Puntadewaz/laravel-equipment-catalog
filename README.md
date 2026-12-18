@@ -1,8 +1,8 @@
 # Tes Laravel DDMS — Manajemen Peralatan
 
-Aplikasi sederhana untuk mengelola data peralatan, kategorinya, dan akun penggunanya. Ada dua role:
+Aplikasi sederhana untuk mengelola data peralatan, kategorinya, dan akun penggunanya. Ada dua role sistem dan admin bisa membuat role custom dengan hak terbatas:
 
-- **admin**: mengelola peralatan, kategori (tambah, ubah, hapus), dan pengguna (tambah, ubah, nonaktifkan, hapus, atur role).
+- **admin**: mengelola peralatan, kategori (tambah, ubah, hapus), pengguna (tambah, ubah, nonaktifkan, hapus, atur role), dan role beserta hak aksesnya.
 - **viewer**: hanya melihat daftar dan detail peralatan serta daftar kategori. Form ubah peralatan tampil dalam mode baca saja. Percobaan ubah data ditolak di backend (403). Viewer tidak melihat kode peralatan sama sekali: kode tidak ada di UI maupun di respons API. Viewer tidak melihat menu Pengguna.
 
 Semua user yang sudah login dapat membuka **Profil** untuk mengubah nama, email, dan password.
@@ -89,21 +89,31 @@ Penegakan hak akses ada di backend (middleware `can:` pada POST/PUT/DELETE), tid
 
 ### Hak akses (RBAC)
 
-Hak per aksi didefinisikan di satu tempat:
+Izin (permission) didefinisikan di kode, role disimpan di database:
 
-- `App\Enums\Ability`: daftar izin. Setiap case menjadi Gate (didaftarkan di `AppServiceProvider`).
-- `App\Enums\UserRole::abilities()`: pemetaan role ke izin.
-- Route memakai `can:<izin>` (`categories.manage`, `users.manage`), dan `EquipmentPolicy` memakai `equipment.manage`.
+- `App\Enums\Ability`: daftar izin tetap. Setiap case menjadi Gate (didaftarkan di `AppServiceProvider`) dan di-sync ke tabel `permissions` oleh `RoleSeeder`.
+- Tabel `roles` (`slug`, `name`, `is_system`), `permissions`, dan pivot `permission_role`.
+- `users.role` menyimpan slug role dan punya foreign key ke `roles.slug`.
+- `App\Models\User::hasPermission()` membaca izin dari database. Hasilnya dimuat sekali per instance user (satu request), sehingga perubahan hak berlaku pada request berikutnya.
+- Route memakai `can:<izin>` (`category.manage`, `user.manage`, `role.manage`, `equipment.view`), dan `EquipmentPolicy` memakai `equipment.create|update|delete|view_code`.
 
-Tidak ada role builder dinamis: role hanya `admin` dan `viewer`. Menambah izin baru berarti menambah case di `Ability` dan memetakannya di `UserRole::abilities()`.
+Hak bawaan role sistem:
 
-| Aksi                                  | Admin | Viewer |
-|---------------------------------------|:-----:|:------:|
-| Lihat daftar peralatan dan kategori   | ya    | ya     |
-| Tambah, ubah, hapus peralatan         | ya    | 403    |
-| Tambah, ubah, hapus kategori          | ya    | 403    |
-| Kelola pengguna (`/users`)            | ya    | 403    |
-| Ubah profil dan password sendiri      | ya    | ya     |
+| Izin                | Untuk                                        | admin | viewer |
+|---------------------|----------------------------------------------|:-----:|:------:|
+| `equipment.view`    | melihat daftar dan detail peralatan (halaman dan API) | ya | ya |
+| `equipment.create`  | menambah peralatan                           | ya    | 403    |
+| `equipment.update`  | mengubah peralatan                           | ya    | 403    |
+| `equipment.delete`  | menghapus peralatan                          | ya    | 403    |
+| `equipment.view_code` | melihat kode peralatan (UI dan API)        | ya    | tidak  |
+| `category.view`    | melihat kategori                              | ya    | ya     |
+| `category.manage`  | menambah, mengubah, menghapus kategori        | ya    | 403    |
+| `user.manage`      | kelola pengguna (`/users`)                    | ya    | 403    |
+| `role.manage`      | kelola role dan hak akses (`/roles`)          | ya    | 403    |
+
+Profil (`/profile`) tidak memerlukan izin: semua user yang sudah login bisa membukanya dan hanya mengubah akunnya sendiri.
+
+Menambah izin baru berarti menambah case di `Ability`, lalu menjalankan `RoleSeeder`. Admin tidak bisa membuat izin baru dari UI.
 
 ### Route baru (web, sesi login)
 
@@ -132,13 +142,25 @@ Halaman ini memakai form biasa (POST/PUT/DELETE dengan `@csrf`). Error validasi 
 - Nama wajib, maksimal 100 karakter, dan unik (setelah spasi di awal dan akhir dibuang).
 - Kategori yang masih dipakai peralatan tidak bisa dihapus. Halaman menampilkan jumlah peralatan yang memakainya. Foreign key `restrictOnDelete` di database tetap menjadi penjaga terakhir.
 
-### Pengguna (`/users`, admin)
+### Role dan hak akses (`/roles`, `role.manage`)
 
-- Admin bisa menambah pengguna (dengan password awal, minimal 8 karakter), mengubah nama, email, role, dan status aktif, serta menghapus pengguna.
+- Admin bisa menambah role, mengubah nama dan hak akses, serta menghapus role. Kode role (`slug`) dibuat dari nama saat role dibuat dan tidak berubah.
+- Hak dipilih dari daftar izin tetap. Nilai di luar daftar ditolak di server.
+- Aturan di `App\Services\RoleService` dan `App\Services\AdminAccessGuard`:
+  - Role sistem (`admin`, `viewer`) tidak bisa dihapus.
+  - Role yang masih dipakai pengguna tidak bisa dihapus. Pindahkan pengguna itu dulu. Foreign key di database juga menolaknya.
+  - Role `admin` selalu memiliki `user.manage` dan `role.manage`. Di form, dua hak ini terkunci.
+  - Setelah role atau akun diubah, harus tetap ada minimal satu user aktif yang memegang kedua izin tersebut. Pengecekan dilakukan di dalam transaksi setelah tulis, dengan `lockForUpdate`.
+- Pengguna yang login sebagai role custom hanya mendapat hak yang dicentang. Contoh: role dengan `equipment.view` saja bisa membuka `/equipment` dan API daftar, tetapi mendapat 403 untuk tambah, ubah, hapus, halaman `/categories`, dan `/users`.
+- `RoleSeeder` (`php artisan db:seed --class=RoleSeeder`) idempotent. Re-run tidak mencabut perubahan hak yang dibuat admin. Role `admin` selalu mendapat dua hak inti, sehingga seeder tidak bisa mengunci admin.
+
+### Pengguna (`/users`, `user.manage`)
+
+- Admin bisa menambah pengguna (dengan password awal, minimal 8 karakter), mengubah nama, email, role, dan status aktif, serta menghapus pengguna. Dropdown role diambil dari tabel `roles`, jadi role custom ikut muncul.
 - Pengguna nonaktif tidak bisa login. Sesi yang sudah berjalan diakhiri pada request berikutnya (`EnsureUserIsActive`).
 - Aturan akun di `App\Services\UserAccountService`:
   - Admin tidak bisa menghapus, menonaktifkan, atau menurunkan role akunnya sendiri.
-  - Minimal harus ada satu admin aktif. Pengecekan berjalan dalam transaksi dengan `lockForUpdate`, sehingga dua admin yang bertindak bersamaan tidak bisa sama-sama menghapus admin terakhir.
+  - Minimal harus ada satu user aktif dengan akses kelola pengguna dan role (lihat bagian Role di atas). Pengecekan berjalan dalam transaksi dengan `lockForUpdate`, sehingga dua admin yang bertindak bersamaan tidak bisa sama-sama menghapus admin terakhir.
 - Mengatur password pengguna lain belum tersedia (lihat "Belum selesai").
 
 ### Profil (`/profile`, semua role)
@@ -150,6 +172,10 @@ Halaman ini memakai form biasa (POST/PUT/DELETE dengan `@csrf`). Error validasi 
 ### Migrasi
 
 `2026_12_18_000001_add_is_active_to_users_table` menambahkan `users.is_active` (boolean, default `true`). Perubahan ini aditif: akun yang sudah ada tetap aktif. Rollback hanya menghapus kolom itu.
+
+`2026_12_18_000002_create_roles_and_permissions_tables` membuat `roles`, `permissions`, dan `permission_role`, lalu mengisi role sistem `admin` dan `viewer` dengan hak bawaannya. Daftar izin di migrasi ditulis literal, tidak mengimpor kode aplikasi. Rollback menghapus ketiga tabel itu.
+
+`2026_12_18_000003_link_users_to_roles` mengubah `users.role` dari enum menjadi string dengan foreign key ke `roles.slug`. Nilai `admin` dan `viewer` tidak berubah, jadi akun lama tidak perlu diubah. Rollback ditolak jika masih ada user di role custom. Pindahkan mereka dulu: memindahkannya diam-diam ke `viewer` akan mencabut akses tanpa pemberitahuan.
 
 ## Aturan kode peralatan
 
@@ -328,10 +354,11 @@ Tes wajib (`tests/Feature/Equipment/EquipmentAcceptanceTest.php`):
 
 Yang sudah diverifikasi:
 
-- `php artisan test`: 107 tes lulus, 0 gagal. Termasuk 3 tes wajib (`EquipmentAcceptanceTest`) dan tes untuk kategori, profil, pengguna, dan RBAC.
+- `php artisan test`: 135 tes lulus, 0 gagal. Termasuk 3 tes wajib (`EquipmentAcceptanceTest`, assertion tidak berubah) dan tes untuk kategori, profil, pengguna, RBAC, dan role (`tests/Feature/Roles`).
 - Migrasi maju, rollback satu langkah, dan migrasi ulang berhasil. `migrate:fresh --seed` berhasil, dan seeder bisa dijalankan ulang tanpa duplikasi. Semua dijalankan di SQLite scratch, bukan database MySQL.
 - `npm run build` berhasil.
-- `npm run build` berhasil.
+- Migrasi role diuji dengan data lama (admin 1 akun, viewer 2 akun, 1 nonaktif) di SQLite dan MySQL 9.7 (database scratch yang dibuat dan dihapus saat tes). Setelah migrasi, role dan hak bawaan ada, pemetaan akun tidak berubah, FK menolak role yang tidak ada, rollback berhasil, dan migrasi ulang berhasil.
+- `migrate:fresh --seed` di SQLite kosong berhasil. Menjalankan seeder dua kali tidak menambah baris.
 - Alur curl viewer (daftar, search, filter, 422 untuk filter tidak valid, edit readonly 200, POST/PUT/DELETE 403) dijalankan terhadap `php artisan serve` dengan SQLite scratch, bukan database MySQL.
 - Screenshot headless Chromium (1440px dan 375px) untuk login, daftar viewer (tanpa kode), daftar admin (dengan kode), sheet filter mobile, dan form ubah (kode terkunci untuk admin, tanpa kode untuk viewer). Tidak ada error JavaScript di console pada alur ini.
 - Pemeriksaan teks di halaman viewer: tidak ada "EQP-" di daftar, tidak ada kolom Kode, dan tidak ada field kode di form.
