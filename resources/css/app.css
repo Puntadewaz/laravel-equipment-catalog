@@ -1701,6 +1701,33 @@
         to { opacity: 1; transform: translateY(0); }
     }
 
+    /* ---------- Page rhythm ---------- */
+
+    /*
+     * One vertical scale for the gaps between page sections: 16px on mobile, 24px from 48rem.
+     * Sections are spaced by the container gap. Do not add margins between them.
+     */
+    .page,
+    .stack {
+        --section-gap: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: var(--section-gap);
+    }
+
+    @media (min-width: 48rem) {
+        .page,
+        .stack {
+            --section-gap: 1.5rem;
+        }
+    }
+
+    /* Direct children take their spacing from the gap, so the section classes' own margins are reset here. */
+    .page > *,
+    .stack > * {
+        margin: 0;
+    }
+
     @media (prefers-reduced-motion: reduce) {
         *,
         *::before,

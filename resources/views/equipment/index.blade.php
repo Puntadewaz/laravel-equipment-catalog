@@ -198,7 +198,7 @@
     </div>
 
     {{-- Data: table on desktop, cards on mobile --}}
-    <div data-state="data" hidden>
+    <div class="stack" data-state="data" hidden>
         <div class="glass table-wrap table-wrap--desktop-only">
             <table class="data-table">
                 <caption class="sr-only">Daftar peralatan</caption>
