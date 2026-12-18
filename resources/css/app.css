@@ -597,6 +597,55 @@
         }
     }
 
+    /* ---------- Permission checkboxes (role form) ---------- */
+
+    .permission-fieldset {
+        border: 0;
+        padding: 0;
+        margin-inline: 0;
+    }
+
+    .permission-group {
+        display: grid;
+        gap: 0.25rem;
+        padding: 0.75rem 0;
+        border-top: 1px solid var(--glass-border);
+    }
+
+    .permission-group__title {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--text-2);
+    }
+
+    .check {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem 0.75rem;
+        min-height: 44px;
+        cursor: pointer;
+    }
+
+    .check input[type='checkbox'] {
+        width: 1.125rem;
+        height: 1.125rem;
+        accent-color: var(--primary);
+    }
+
+    .check input:disabled {
+        cursor: not-allowed;
+    }
+
+    .check input:disabled + span {
+        opacity: 0.7;
+    }
+
+    .check__code {
+        font-size: 0.75rem;
+        color: var(--text-2);
+    }
+
     /* ---------- Fields ---------- */
 
     .field {

@@ -6,6 +6,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\EquipmentPageController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 use App\Models\Equipment;
 use Illuminate\Support\Facades\Route;
@@ -62,6 +63,16 @@ Route::prefix('users')->middleware(['auth', 'can:'.Ability::ManageUsers->value])
     Route::get('{user}/edit', [UserController::class, 'edit'])->name('edit');
     Route::put('{user}', [UserController::class, 'update'])->name('update');
     Route::delete('{user}', [UserController::class, 'destroy'])->name('destroy');
+});
+
+// Roles and their permissions: `role.manage` only. Every action is refused with 403 for other roles.
+Route::prefix('roles')->middleware(['auth', 'can:'.Ability::ManageRoles->value])->name('roles.')->group(function () {
+    Route::get('/', [RoleController::class, 'index'])->name('index');
+    Route::get('create', [RoleController::class, 'create'])->name('create');
+    Route::post('/', [RoleController::class, 'store'])->name('store');
+    Route::get('{role}/edit', [RoleController::class, 'edit'])->name('edit');
+    Route::put('{role}', [RoleController::class, 'update'])->name('update');
+    Route::delete('{role}', [RoleController::class, 'destroy'])->name('destroy');
 });
 
 // Profile of the signed-in user. Every role may use it; it only ever acts on the current user.

@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Role;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -12,13 +11,15 @@ use Illuminate\Validation\ValidationException;
  * Account rules that the routes cannot express:
  *
  * - An admin cannot delete, deactivate, or demote their own account.
- * - At least one active admin must always exist.
+ * - At least one active user with admin access must always exist (see AdminAccessGuard).
  *
- * Each change runs in a transaction that locks the active admin rows. Two admins who act at the same
+ * Each change runs in a transaction that locks the admin rows first. Two requests that act at the same
  * time therefore cannot both remove the last admin.
  */
 class UserAccountService
 {
+    public function __construct(private readonly AdminAccessGuard $admins) {}
+
     /**
      * @param  array{name: string, email: string, role: string, is_active: bool, password: string}  $data
      */
@@ -33,24 +34,32 @@ class UserAccountService
     public function update(User $actor, User $target, array $data): void
     {
         DB::transaction(function () use ($actor, $target, $data): void {
-            $activeAdmins = $this->lockActiveAdmins();
+            $this->admins->lockActiveAdmins();
 
-            if ($this->isActiveAdmin($activeAdmins, $target)) {
-                $keepsAdminAccess = $data['role'] === Role::ADMIN && $data['is_active'];
+            $newRole = Role::query()->where('slug', $data['role'])->firstOrFail();
+            $keepsAdminAccess = $data['is_active'] && $newRole->grantsAdminAccess();
+            $losesAdminAccess = $this->admins->hasAdminAccess($target) && ! $keepsAdminAccess;
 
-                if (! $keepsAdminAccess) {
-                    $this->ensureCanRemoveAdminAccess($actor, $target, $activeAdmins, $data);
-                }
+            if ($losesAdminAccess && $actor->is($target)) {
+                $field = $newRole->grantsAdminAccess() ? 'is_active' : 'role';
+
+                throw ValidationException::withMessages([
+                    $field => 'Anda tidak bisa menurunkan role atau menonaktifkan akun sendiri.',
+                ]);
             }
 
             $target->update($data);
+
+            if ($losesAdminAccess) {
+                $this->admins->ensureAdminRemains('role');
+            }
         });
     }
 
     public function delete(User $actor, User $target): void
     {
         DB::transaction(function () use ($actor, $target): void {
-            $activeAdmins = $this->lockActiveAdmins();
+            $this->admins->lockActiveAdmins();
 
             if ($actor->is($target)) {
                 throw ValidationException::withMessages([
@@ -58,53 +67,13 @@ class UserAccountService
                 ]);
             }
 
-            if ($this->isActiveAdmin($activeAdmins, $target)) {
-                $this->ensureAnotherAdminRemains($activeAdmins);
-            }
+            $hadAdminAccess = $this->admins->hasAdminAccess($target);
 
             $target->delete();
+
+            if ($hadAdminAccess) {
+                $this->admins->ensureAdminRemains('role');
+            }
         });
-    }
-
-    /**
-     * @return Collection<int, User>
-     */
-    private function lockActiveAdmins(): Collection
-    {
-        return User::query()
-            ->where('role', Role::ADMIN)
-            ->where('is_active', true)
-            ->lockForUpdate()
-            ->get();
-    }
-
-    private function isActiveAdmin(Collection $activeAdmins, User $target): bool
-    {
-        return $activeAdmins->contains('id', $target->id);
-    }
-
-    /**
-     * @param  array{role: string, is_active: bool}  $data
-     */
-    private function ensureCanRemoveAdminAccess(User $actor, User $target, Collection $activeAdmins, array $data): void
-    {
-        if ($actor->is($target)) {
-            $field = $data['role'] !== Role::ADMIN ? 'role' : 'is_active';
-
-            throw ValidationException::withMessages([
-                $field => 'Anda tidak bisa menurunkan role atau menonaktifkan akun sendiri.',
-            ]);
-        }
-
-        $this->ensureAnotherAdminRemains($activeAdmins);
-    }
-
-    private function ensureAnotherAdminRemains(Collection $activeAdmins): void
-    {
-        if ($activeAdmins->count() <= 1) {
-            throw ValidationException::withMessages([
-                'role' => 'Minimal harus ada satu admin aktif. Jadikan user lain sebagai admin terlebih dahulu.',
-            ]);
-        }
     }
 }

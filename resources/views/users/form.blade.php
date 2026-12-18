@@ -78,7 +78,7 @@
             <input type="hidden" name="is_active" value="{{ $currentActive }}">
             <div class="field">
                 <span class="field-label">Role</span>
-                <p>{{ $currentRole === Role::ADMIN ? 'Admin' : 'Viewer' }}</p>
+                <p>{{ $roles->firstWhere('slug', $currentRole)?->name ?? $currentRole }}</p>
             </div>
             <div class="field">
                 <span class="field-label">Status</span>
@@ -88,8 +88,9 @@
             <div class="field">
                 <label for="role">Role <span aria-hidden="true">*</span></label>
                 <select id="role" name="role" required @error('role') aria-invalid="true" aria-describedby="role-error" @enderror>
-                    <option value="{{ Role::ADMIN }}" @selected(old('role', $currentRole) === Role::ADMIN)>Admin</option>
-                    <option value="{{ Role::VIEWER }}" @selected(old('role', $currentRole) === Role::VIEWER)>Viewer</option>
+                    @foreach ($roles as $role)
+                        <option value="{{ $role->slug }}" @selected(old('role', $currentRole) === $role->slug)>{{ $role->name }}</option>
+                    @endforeach
                 </select>
                 @error('role')
                     <p id="role-error" class="field-error">{{ $message }}</p>

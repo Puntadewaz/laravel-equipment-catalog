@@ -38,6 +38,11 @@ class Role extends Model
         return $this->hasMany(User::class, 'role', 'slug');
     }
 
+    public function grantsAdminAccess(): bool
+    {
+        return $this->grantsAll(Ability::adminCore());
+    }
+
     /**
      * @param  list<Ability>  $abilities
      */

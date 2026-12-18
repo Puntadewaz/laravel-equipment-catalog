@@ -11,6 +11,7 @@
     @php
         $user = auth()->user();
         $isAdmin = $user->role === 'admin';
+        $roleName = $user->roleModel?->name ?? $user->role;
         $initial = mb_strtoupper(mb_substr($user->name, 0, 1));
 
         // Menu items. `ability` is checked with Gate, so hidden items are also refused by the backend.
@@ -36,6 +37,13 @@
                 'active' => request()->routeIs('users.*'),
                 'ability' => 'user.manage',
                 'icon' => '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/><path d="M22 21a7 7 0 0 0-4-6.3"/>',
+            ],
+            [
+                'label' => 'Peran',
+                'href' => route('roles.index'),
+                'active' => request()->routeIs('roles.*'),
+                'ability' => 'role.manage',
+                'icon' => '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>',
             ],
             [
                 'label' => 'Profil',
@@ -78,7 +86,7 @@
                     <span class="avatar" aria-hidden="true">{{ $initial }}</span>
                     <div class="user-card__meta">
                         <span class="user-card__name">{{ $user->name }}</span>
-                        <span class="role-badge role-badge--{{ $isAdmin ? 'admin' : 'viewer' }}">{{ $isAdmin ? 'Admin' : 'Viewer' }}</span>
+                        <span class="role-badge role-badge--{{ $isAdmin ? 'admin' : 'viewer' }}">{{ $roleName }}</span>
                     </div>
                 </div>
                 <form method="POST" action="{{ route('logout') }}">
@@ -100,7 +108,7 @@
                     <span class="brand__name">Katalog Peralatan</span>
                 </a>
                 <div class="topbar__actions">
-                    <span class="avatar" aria-hidden="true" title="{{ $user->name }} ({{ $isAdmin ? 'Admin' : 'Viewer' }})">{{ $initial }}</span>
+                    <span class="avatar" aria-hidden="true" title="{{ $user->name }} ({{ $roleName }})">{{ $initial }}</span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="icon-btn" aria-label="Keluar" title="Keluar">
