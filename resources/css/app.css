@@ -226,6 +226,7 @@
         text-align: left;
         border-bottom: 1px solid rgb(15 23 42 / 0.08);
         vertical-align: middle;
+        overflow-wrap: anywhere;
     }
 
     .equipment-table th {
@@ -259,12 +260,14 @@
 
     .equipment-card__name {
         font-weight: 600;
+        overflow-wrap: anywhere;
     }
 
     .equipment-card__meta {
         color: var(--color-ink-muted);
         font-size: 0.875rem;
         margin-bottom: 0.75rem;
+        overflow-wrap: anywhere;
     }
 
     .mono {
@@ -418,6 +421,7 @@
         padding: 1.5rem;
         color: var(--color-ink);
         background: var(--color-surface-strong);
+        overflow-wrap: anywhere;
     }
 
     .dialog::backdrop {
@@ -454,6 +458,7 @@
         font-size: 0.9375rem;
         color: var(--color-ink);
         background: var(--color-surface-strong);
+        overflow-wrap: anywhere;
     }
 
     .toast--success {
