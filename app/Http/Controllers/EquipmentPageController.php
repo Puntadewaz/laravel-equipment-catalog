@@ -11,8 +11,9 @@ use Illuminate\Http\Request;
  * Blade pages for equipment. The list page loads its data from the JSON API
  * (/api/equipment) over HTTP; this controller only renders the shell.
  *
- * Access is enforced by route middleware (`auth` for pages, `can:` for
- * create/edit), not by the controller.
+ * Access: the create page is guarded by route middleware (`can:create`). The edit
+ * page is open to any signed-in user; users who cannot update get it rendered
+ * read-only. Writes are still rejected by the API routes.
  */
 class EquipmentPageController extends Controller
 {
@@ -20,6 +21,7 @@ class EquipmentPageController extends Controller
     {
         return view('equipment.index', [
             'canManage' => $request->user()->can('create', Equipment::class),
+            'categories' => $this->categories(),
         ]);
     }
 
@@ -29,15 +31,17 @@ class EquipmentPageController extends Controller
             'mode' => 'create',
             'equipment' => null,
             'categories' => $this->categories(),
+            'readonly' => false,
         ]);
     }
 
-    public function edit(Equipment $equipment): View
+    public function edit(Request $request, Equipment $equipment): View
     {
         return view('equipment.form', [
             'mode' => 'edit',
             'equipment' => $equipment,
             'categories' => $this->categories(),
+            'readonly' => $request->user()->cannot('update', $equipment),
         ]);
     }
 

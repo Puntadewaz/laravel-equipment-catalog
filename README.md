@@ -3,7 +3,7 @@
 Aplikasi sederhana untuk mengelola data peralatan. Ada dua role:
 
 - **admin**: melihat, menambah, mengubah, dan menghapus peralatan.
-- **viewer**: hanya melihat daftar. Percobaan ubah data ditolak di backend (403).
+- **viewer**: hanya melihat daftar dan detail. Form ubah tampil dalam mode baca saja. Percobaan ubah data ditolak di backend (403).
 
 Stack: Laravel 11, PHP 8.2+, MySQL 8 / MariaDB 10.6+, Blade dengan JavaScript `fetch`, Tailwind via Vite, PHPUnit.
 
@@ -75,13 +75,24 @@ Akun ini hanya dibuat untuk pengujian lokal. Seeder melewatinya di environment `
 | POST   | `/logout`                 | login        |                                    |
 | GET    | `/equipment`              | login        | halaman daftar (data dari API)     |
 | GET    | `/equipment/create`       | admin        | form tambah                        |
-| GET    | `/equipment/{id}/edit`    | admin        | form ubah                          |
-| GET    | `/api/equipment`          | login        | daftar peralatan (JSON)            |
+| GET    | `/equipment/{id}/edit`    | login        | form ubah (viewer: mode baca saja) |
+| GET    | `/api/equipment`          | login        | daftar peralatan, dengan filter (JSON) |
 | POST   | `/api/equipment`          | admin        | tambah (JSON)                      |
 | PUT    | `/api/equipment/{id}`     | admin        | ubah (JSON)                        |
 | DELETE | `/api/equipment/{id}`     | admin        | hapus (JSON)                       |
 
-Penegakan hak akses ada di backend (middleware `can:`), tidak hanya di tampilan.
+Penegakan hak akses ada di backend (middleware `can:` pada POST/PUT/DELETE), tidak hanya di tampilan. Viewer yang membuka `/equipment/{id}/edit` mendapat halaman baca saja (200), dan semua field-nya `readonly`/`disabled` tanpa tombol simpan.
+
+### Parameter daftar `GET /api/equipment`
+
+| Parameter     | Nilai                              | Keterangan                                                        |
+|---------------|------------------------------------|-------------------------------------------------------------------|
+| `search`      | teks, maks. 100 karakter           | Mencari di kode dan nama (tidak membedakan huruf besar/kecil). Spasi di awal/akhir diabaikan. |
+| `category_id` | bilangan bulat > 0                 | Hanya peralatan dengan kategori tersebut.                         |
+| `status`      | `all` (default), `active`, `inactive` | Filter status aktif/nonaktif.                                  |
+| `page`        | bilangan bulat ≥ 1                 | Halaman, 20 item per halaman.                                     |
+
+Parameter boleh kosong (`?search=&category_id=&status=` sama dengan tanpa filter). Nilai tidak valid menghasilkan 422 `VALIDATION_FAILED`. Filter digabung dengan AND. `meta.total` menghitung hasil setelah filter. `meta.total_unfiltered` menghitung semua peralatan, sehingga klien bisa membedakan "belum ada data" dari "tidak ada hasil untuk filter ini".
 
 Untuk menulis data, pakai endpoint `/api/equipment`. Endpoint ini memakai sesi login (cookie) dan CSRF token, bukan token API.
 
@@ -130,9 +141,33 @@ Contoh respons:
     {"id": 1, "code": "EQP-001", "name": "Laptop Kerja 14 inci",
      "category": {"id": 1, "name": "Elektronik"}, "is_active": true}
   ],
-  "meta": {"current_page": 1, "last_page": 1, "per_page": 20, "total": 8}
+  "meta": {"current_page": 1, "last_page": 1, "per_page": 20, "total": 8, "total_unfiltered": 8}
 }
 ```
+
+**3b. Cari dan filter (viewer, 200)**
+
+Kirim semua parameter sekaligus, termasuk yang kosong, atau hanya yang dibutuhkan:
+
+```bash
+curl -s -b "$JAR" "$BASE/api/equipment?search=laptop&category_id=1&status=active" -H "Accept: application/json"
+```
+
+Contoh respons (data seed, sesuai hasil uji lokal):
+
+```json
+{
+  "success": true,
+  "message": "Daftar peralatan berhasil dimuat.",
+  "data": [
+    {"id": 1, "code": "EQP-001", "name": "Laptop Kerja 14 inci",
+     "category": {"id": 1, "name": "Elektronik"}, "is_active": true}
+  ],
+  "meta": {"current_page": 1, "last_page": 1, "per_page": 20, "total": 1, "total_unfiltered": 8}
+}
+```
+
+Nilai tidak valid, misalnya `?status=bogus`, menghasilkan 422 dengan `"code": "VALIDATION_FAILED"` dan `errors.status`.
 
 **4. Tambah data (viewer, 403)**
 
@@ -195,6 +230,7 @@ Setelah selesai, hapus cookie jar sementara: `rm -f /tmp/ddms-*.txt`.
 php artisan test                                        # semua tes
 php artisan test --filter=EquipmentAcceptanceTest       # 3 tes wajib
 php artisan test --filter=EquipmentAccessTest           # hak akses dan API
+php artisan test --filter=EquipmentSearchFilterTest     # search dan filter API
 ```
 
 Tes memakai SQLite `:memory:` (lihat `phpunit.xml`), jadi tidak menyentuh database MySQL lokal.
@@ -209,15 +245,17 @@ Tes wajib (`tests/Feature/Equipment/EquipmentAcceptanceTest.php`):
 
 Yang sudah diverifikasi:
 
-- `php artisan test`: 36 tes lulus, 0 gagal (termasuk 3 tes wajib).
-- Alur curl di bagian "Mencoba API" dijalankan end-to-end di salinan scratch dengan SQLite: tamu 401, admin 201/422/200, viewer 403.
+- `php artisan test`: 57 tes lulus, 0 gagal (termasuk 3 tes wajib).
+- `npm run build` berhasil.
+- Alur curl viewer (daftar, search, filter, 422 untuk filter tidak valid, edit readonly 200, POST/PUT/DELETE 403) dijalankan terhadap `php artisan serve` dengan SQLite scratch, bukan database MySQL.
 - Layout login di lebar desktop dan ponsel (screenshot).
 
 Yang belum diverifikasi:
 
 - Uji manual CRUD di browser, termasuk alur tambah, ubah, dan hapus dari UI.
+- Perilaku JavaScript di browser: debounce pencarian, urutan respons, dan tampilan state kosong. Baru diperiksa sintaksnya dan dibuild.
 - Tampilan lengkap halaman daftar dan form di desktop dan ponsel.
-- Respons halaman web (403/404) untuk akses viewer ke `/equipment/create` dan `/equipment/{id}/edit`.
+- Tampilan readonly form edit di browser. Tes feature hanya memeriksa HTML yang dirender, bukan perilaku interaktif.
 
 ## Catatan
 

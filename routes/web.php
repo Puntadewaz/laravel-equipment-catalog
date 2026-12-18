@@ -29,8 +29,8 @@ Route::prefix('equipment')->middleware('auth')->group(function () {
         ->middleware('can:create,'.Equipment::class)
         ->name('equipment.create');
 
+    // Not guarded by `can:update`: viewers get the form in read-only mode (see controller).
     Route::get('{equipment}/edit', [EquipmentPageController::class, 'edit'])
-        ->middleware('can:update,equipment')
         ->name('equipment.edit');
 });
 

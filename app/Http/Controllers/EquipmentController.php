@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ListEquipmentRequest;
 use App\Http\Requests\StoreEquipmentRequest;
 use App\Http\Requests\UpdateEquipmentRequest;
 use App\Models\Equipment;
@@ -16,10 +17,17 @@ class EquipmentController extends Controller
 {
     private const PER_PAGE = 20;
 
-    public function index(): JsonResponse
+    /**
+     * `total` counts rows matching the filters. `total_unfiltered` counts all rows,
+     * so the client can tell "no data yet" apart from "no match for these filters".
+     */
+    public function index(ListEquipmentRequest $request): JsonResponse
     {
         $paginator = Equipment::query()
             ->with('category:id,name')
+            ->when($request->searchTerm(), fn ($query, string $term) => $query->search($term))
+            ->when($request->categoryId(), fn ($query, int $categoryId) => $query->inCategory($categoryId))
+            ->withStatus($request->status())
             ->orderBy('code')
             ->paginate(self::PER_PAGE);
 
@@ -31,6 +39,7 @@ class EquipmentController extends Controller
                 'last_page' => $paginator->lastPage(),
                 'per_page' => $paginator->perPage(),
                 'total' => $paginator->total(),
+                'total_unfiltered' => Equipment::query()->count(),
             ],
         );
     }

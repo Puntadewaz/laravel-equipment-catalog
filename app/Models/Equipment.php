@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Model;
 
@@ -17,6 +18,38 @@ class Equipment extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * Case-insensitive match on code or name.
+     *
+     * `%` and `_` in the term are literal characters, not wildcards. The explicit
+     * ESCAPE clause keeps this working on both MySQL and SQLite.
+     */
+    public function scopeSearch(Builder $query, string $term): Builder
+    {
+        $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
+
+        return $query->where(fn (Builder $inner) => $inner
+            ->whereRaw("equipment.code LIKE ? ESCAPE '!'", [$pattern])
+            ->orWhereRaw("equipment.name LIKE ? ESCAPE '!'", [$pattern]));
+    }
+
+    public function scopeInCategory(Builder $query, int $categoryId): Builder
+    {
+        return $query->where('category_id', $categoryId);
+    }
+
+    /**
+     * @param  'active'|'inactive'|'all'  $status
+     */
+    public function scopeWithStatus(Builder $query, string $status): Builder
+    {
+        return match ($status) {
+            'active' => $query->where('is_active', true),
+            'inactive' => $query->where('is_active', false),
+            default => $query,
+        };
     }
 
     /**

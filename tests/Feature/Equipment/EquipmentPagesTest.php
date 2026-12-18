@@ -66,11 +66,31 @@ class EquipmentPagesTest extends TestCase
         $this->actingAs($this->viewer())->get('/equipment/create')->assertForbidden();
     }
 
-    public function test_viewer_gets_403_on_edit_page(): void
+    public function test_viewer_sees_edit_page_in_read_only_mode(): void
     {
         $item = $this->createEquipment('EQP-001');
 
-        $this->actingAs($this->viewer())->get("/equipment/{$item->id}/edit")->assertForbidden();
+        $response = $this->actingAs($this->viewer())
+            ->get("/equipment/{$item->id}/edit")
+            ->assertOk()
+            ->assertSee('data-readonly="1"', false)
+            ->assertSee('value="EQP-001"', false)
+            ->assertSee('Nama EQP-001')
+            ->assertSee('Lihat peralatan')
+            ->assertDontSee('data-submit', false)
+            ->assertDontSee('Simpan perubahan')
+            ->assertDontSee('Hapus');
+
+        $html = $response->getContent();
+        $this->assertMatchesRegularExpression('/<input[^>]+name="code"[^>]+readonly/s', $html);
+        $this->assertMatchesRegularExpression('/<input[^>]+name="name"[^>]+readonly/s', $html);
+        $this->assertMatchesRegularExpression('/<select[^>]+name="category_id"[^>]+disabled/s', $html);
+        $this->assertMatchesRegularExpression('/<select[^>]+name="is_active"[^>]+disabled/s', $html);
+    }
+
+    public function test_viewer_gets_404_on_edit_page_for_unknown_item(): void
+    {
+        $this->actingAs($this->viewer())->get('/equipment/9999/edit')->assertNotFound();
     }
 
     public function test_admin_sees_create_form_with_category_options(): void
@@ -94,6 +114,9 @@ class EquipmentPagesTest extends TestCase
             ->get("/equipment/{$item->id}/edit")
             ->assertOk()
             ->assertSee('data-mode="edit"', false)
+            ->assertSee('data-readonly="0"', false)
+            ->assertSee('data-submit', false)
+            ->assertDontSee('Mode baca saja', false)
             ->assertSee('data-api-method="PUT"', false)
             ->assertSee('data-api-url="'.url("/api/equipment/{$item->id}").'"', false)
             ->assertSee('value="EQP-042"', false)

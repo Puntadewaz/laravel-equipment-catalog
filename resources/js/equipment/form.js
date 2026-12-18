@@ -11,6 +11,14 @@ export function initEquipmentForm() {
     }
 
     const form = root.querySelector('[data-form]');
+
+    // Read-only (viewer): fields are disabled in the markup and there is no save button.
+    // Block any native submit, e.g. from the Enter key.
+    if (root.dataset.readonly === '1') {
+        form.addEventListener('submit', (event) => event.preventDefault());
+        return;
+    }
+
     const submit = root.querySelector('[data-submit]');
     const apiUrl = root.dataset.apiUrl;
     const method = root.dataset.apiMethod;

@@ -2,6 +2,7 @@ import { apiRequest, messageFor } from '../lib/api.js';
 import { toast } from '../lib/toast.js';
 
 const FLASH_KEY = 'equipment-flash';
+const SEARCH_DEBOUNCE_MS = 300;
 
 export function initEquipmentList() {
     const root = document.querySelector('[data-equipment-list]');
@@ -17,6 +18,7 @@ export function initEquipmentList() {
         loading: root.querySelector('[data-state="loading"]'),
         error: root.querySelector('[data-state="error"]'),
         empty: root.querySelector('[data-state="empty"]'),
+        'no-results': root.querySelector('[data-state="no-results"]'),
         data: root.querySelector('[data-state="data"]'),
     };
     const rowsBody = root.querySelector('[data-rows]');
@@ -29,9 +31,18 @@ export function initEquipmentList() {
     const dialog = root.querySelector('[data-delete-dialog]');
     const deleteName = root.querySelector('[data-delete-name]');
 
+    const filterForm = root.querySelector('[data-filters]');
+    const searchInput = root.querySelector('[data-search]');
+    const categorySelect = root.querySelector('[data-category]');
+    const statusSelect = root.querySelector('[data-status]');
+    const resetButtons = root.querySelectorAll('[data-reset-filters]');
+    const resultStatus = root.querySelector('[data-result-status]');
+
     let currentPage = 1;
     let lastPage = 1;
     let pendingDelete = null;
+    let searchTimer = null;
+    let latestRequest = 0;
 
     function showState(name) {
         for (const [key, element] of Object.entries(states)) {
@@ -116,24 +127,65 @@ export function initEquipmentList() {
         nextButton.disabled = currentPage >= lastPage;
     }
 
+    // Search and filters are sent to the API; the server does the matching.
+    function buildListUrl(page) {
+        const params = new URLSearchParams({
+            page: String(page),
+            search: searchInput.value.trim(),
+            category_id: categorySelect.value,
+            status: statusSelect.value,
+        });
+        return `${apiUrl}?${params.toString()}`;
+    }
+
     async function load(page = 1) {
+        const requestId = ++latestRequest;
         showState('loading');
         try {
-            const payload = await apiRequest(`${apiUrl}?page=${page}`);
+            const payload = await apiRequest(buildListUrl(page));
+            // A newer request (another keystroke or filter change) has started; drop this response.
+            if (requestId !== latestRequest) {
+                return;
+            }
             const items = payload.data ?? [];
+            const meta = payload.meta ?? {};
 
             if (items.length === 0 && page === 1) {
-                showState('empty');
+                // "No equipment at all" and "nothing matches these filters" need different messages.
+                const hasAnyEquipment = (meta.total_unfiltered ?? 0) > 0;
+                showState(hasAnyEquipment ? 'no-results' : 'empty');
+                resultStatus.textContent = hasAnyEquipment ? 'Tidak ada hasil.' : 'Belum ada peralatan.';
                 return;
             }
 
             renderRows(items);
-            renderPagination(payload.meta ?? {});
+            renderPagination(meta);
+            resultStatus.textContent = `${meta.total ?? items.length} peralatan ditemukan.`;
             showState('data');
         } catch (error) {
+            if (requestId !== latestRequest) {
+                return;
+            }
             errorMessage.textContent = messageFor(error);
             showState('error');
         }
+    }
+
+    function applyFilters() {
+        clearTimeout(searchTimer);
+        load(1);
+    }
+
+    function scheduleSearch() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => load(1), SEARCH_DEBOUNCE_MS);
+    }
+
+    function resetFilters() {
+        searchInput.value = '';
+        categorySelect.value = '';
+        statusSelect.value = 'all';
+        applyFilters();
     }
 
     function openDelete(item) {
@@ -174,6 +226,18 @@ export function initEquipmentList() {
     root.querySelector('[data-retry]').addEventListener('click', () => load(currentPage));
     prevButton.addEventListener('click', () => load(currentPage - 1));
     nextButton.addEventListener('click', () => load(currentPage + 1));
+
+    searchInput.addEventListener('input', scheduleSearch);
+    categorySelect.addEventListener('change', applyFilters);
+    statusSelect.addEventListener('change', applyFilters);
+    // Enter in the search box submits the form: search now instead of waiting for the debounce.
+    filterForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        applyFilters();
+    });
+    for (const button of resetButtons) {
+        button.addEventListener('click', resetFilters);
+    }
 
     // Flash message left by the form page before it redirected here.
     const flash = sessionStorage.getItem(FLASH_KEY);
