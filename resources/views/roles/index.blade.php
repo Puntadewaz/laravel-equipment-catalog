@@ -16,7 +16,7 @@
         </a>
     </div>
 
-    <div class="glass table-wrap">
+    <div class="glass table-wrap table-wrap--desktop-only">
         <table class="data-table">
             <caption class="sr-only">Daftar role</caption>
             <thead>
@@ -57,5 +57,45 @@
             </tbody>
         </table>
     </div>
+
+    <ul class="record-cards">
+        @foreach ($roles as $role)
+            <li class="glass record-card">
+                <dl class="record-card__fields">
+                    <div class="record-card__field">
+                        <dt>Nama</dt>
+                        <dd>
+                            {{ $role->name }}
+                            @if ($role->is_system)
+                                <span class="field-hint">(sistem)</span>
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="record-card__field">
+                        <dt>Kode</dt>
+                        <dd><code>{{ $role->slug }}</code></dd>
+                    </div>
+                    <div class="record-card__field">
+                        <dt>Hak akses</dt>
+                        <dd>{{ $role->permissions_count }} dari {{ count(\App\Enums\Ability::cases()) }}</dd>
+                    </div>
+                    <div class="record-card__field">
+                        <dt>Pengguna</dt>
+                        <dd>{{ $role->users_count }}</dd>
+                    </div>
+                </dl>
+                <div class="record-card__footer">
+                    <a href="{{ route('roles.edit', $role) }}" class="btn btn-secondary">Ubah</a>
+                    @unless ($role->is_system)
+                        <form method="POST" action="{{ route('roles.destroy', $role) }}" data-confirm="Hapus role {{ $role->name }}? Tindakan ini tidak bisa dibatalkan.">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-danger">Hapus</button>
+                        </form>
+                    @endunless
+                </div>
+            </li>
+        @endforeach
+    </ul>
 </section>
 @endsection

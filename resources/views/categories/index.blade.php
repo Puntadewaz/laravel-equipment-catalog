@@ -29,7 +29,7 @@
             @endcan
         </div>
     @else
-        <div class="glass table-wrap">
+        <div class="glass table-wrap table-wrap--desktop-only">
             <table class="data-table">
                 <caption class="sr-only">Daftar kategori</caption>
                 <thead>
@@ -67,6 +67,37 @@
                 </tbody>
             </table>
         </div>
+
+        <ul class="record-cards">
+            @foreach ($categories as $category)
+                <li class="glass record-card">
+                    <dl class="record-card__fields">
+                        <div class="record-card__field">
+                            <dt>Nama</dt>
+                            <dd>{{ $category->name }}</dd>
+                        </div>
+                        <div class="record-card__field">
+                            <dt>Jumlah peralatan</dt>
+                            <dd>{{ $category->equipment_count }}</dd>
+                        </div>
+                    </dl>
+                    @can('category.manage')
+                        <div class="record-card__footer">
+                            <a href="{{ route('categories.edit', $category) }}" class="btn btn-secondary">Ubah</a>
+                            @if ($category->equipment_count > 0)
+                                <button type="button" class="btn btn-ghost" disabled title="Dipakai {{ $category->equipment_count }} peralatan">Hapus</button>
+                            @else
+                                <form method="POST" action="{{ route('categories.destroy', $category) }}" data-confirm="Hapus kategori {{ $category->name }}? Tindakan ini tidak bisa dibatalkan.">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-danger">Hapus</button>
+                                </form>
+                            @endif
+                        </div>
+                    @endcan
+                </li>
+            @endforeach
+        </ul>
     @endif
 </section>
 @endsection

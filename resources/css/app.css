@@ -303,6 +303,7 @@
 
     .role-badge {
         justify-self: start;
+        white-space: nowrap;
         padding: 0.125rem 0.5rem;
         border-radius: 999px;
         font-size: 0.6875rem;
@@ -1186,8 +1187,10 @@
         overflow-wrap: anywhere;
     }
 
+    /* Headers stay on one line so a narrow column can't split them letter by letter. */
     .data-table th {
         height: 2.5rem;
+        white-space: nowrap;
         font-size: 0.75rem;
         font-weight: 500;
         letter-spacing: 0.05em;
@@ -1233,7 +1236,8 @@
         gap: 0.25rem;
     }
 
-    .equipment-cards {
+    .equipment-cards,
+    .record-cards {
         display: grid;
         gap: 0.75rem;
         list-style: none;
@@ -1241,7 +1245,8 @@
         padding: 0;
     }
 
-    .equipment-card {
+    .equipment-card,
+    .record-card {
         display: grid;
         gap: 0.5rem;
         padding: 1rem;
@@ -1272,7 +1277,8 @@
         color: var(--text-2);
     }
 
-    .equipment-card__footer {
+    .equipment-card__footer,
+    .record-card__footer {
         display: flex;
         justify-content: flex-end;
         gap: 0.5rem;
@@ -1282,9 +1288,31 @@
 
     /* Mobile shows cards, desktop shows the table. */
     @media (min-width: 48rem) {
-        .equipment-cards {
+        .equipment-cards,
+        .record-cards {
             display: none;
         }
+    }
+
+    /* Categories, users, and roles: label + value pairs inside a record card. */
+    .record-card__fields {
+        display: grid;
+        gap: 0.625rem;
+        margin: 0;
+    }
+
+    .record-card__field dt {
+        font-size: 0.75rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--text-3);
+    }
+
+    .record-card__field dd {
+        margin: 0.125rem 0 0;
+        font-size: 0.875rem;
+        color: var(--text-1);
+        overflow-wrap: anywhere;
     }
 
     /* Category badge: color is picked from the name, and the name is always shown too. */

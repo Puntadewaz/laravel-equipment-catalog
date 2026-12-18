@@ -16,7 +16,7 @@
         </a>
     </div>
 
-    <div class="glass table-wrap">
+    <div class="glass table-wrap table-wrap--desktop-only">
         <table class="data-table">
             <caption class="sr-only">Daftar pengguna</caption>
             <thead>
@@ -62,5 +62,50 @@
             </tbody>
         </table>
     </div>
+
+    <ul class="record-cards">
+        @foreach ($users as $user)
+            @php $isSelf = $user->id === $currentUserId; @endphp
+            <li class="glass record-card">
+                <dl class="record-card__fields">
+                    <div class="record-card__field">
+                        <dt>Nama</dt>
+                        <dd>
+                            {{ $user->name }}
+                            @if ($isSelf)
+                                <span class="field-hint">(Anda)</span>
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="record-card__field">
+                        <dt>Email</dt>
+                        <dd>{{ $user->email }}</dd>
+                    </div>
+                    <div class="record-card__field">
+                        <dt>Role</dt>
+                        <dd>
+                            <span class="role-badge role-badge--{{ $user->role === \App\Models\Role::ADMIN ? 'admin' : 'viewer' }}">{{ $user->roleModel?->name ?? $user->role }}</span>
+                        </dd>
+                    </div>
+                    <div class="record-card__field">
+                        <dt>Status</dt>
+                        <dd>
+                            <span class="status-pill status-pill--{{ $user->is_active ? 'active' : 'inactive' }}">{{ $user->is_active ? 'Aktif' : 'Nonaktif' }}</span>
+                        </dd>
+                    </div>
+                </dl>
+                <div class="record-card__footer">
+                    <a href="{{ route('users.edit', $user) }}" class="btn btn-secondary">Ubah</a>
+                    @unless ($isSelf)
+                        <form method="POST" action="{{ route('users.destroy', $user) }}" data-confirm="Hapus pengguna {{ $user->name }}? Tindakan ini tidak bisa dibatalkan.">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-danger">Hapus</button>
+                        </form>
+                    @endunless
+                </div>
+            </li>
+        @endforeach
+    </ul>
 </section>
 @endsection
