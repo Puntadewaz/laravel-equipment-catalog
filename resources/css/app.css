@@ -347,6 +347,34 @@
         gap: 0.5rem;
     }
 
+    /* Mobile and tablet menu row. Hidden on large screens, where the sidebar shows the same items. */
+    .mobile-nav {
+        display: flex;
+        gap: 0.5rem;
+        overflow-x: auto;
+        padding: 0.75rem 1rem 0;
+    }
+
+    .mobile-nav__link {
+        flex: none;
+        min-height: 2.75rem;
+        display: inline-flex;
+        align-items: center;
+        padding: 0 0.875rem;
+        border-radius: 999px;
+        color: var(--text-2);
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-decoration: none;
+        background: rgb(255 255 255 / 0.5);
+    }
+
+    .mobile-nav__link[aria-current='page'] {
+        background: rgb(255 255 255 / 0.9);
+        color: var(--text-1);
+        box-shadow: 0 1px 2px rgb(30 41 59 / 0.06);
+    }
+
     .app-main {
         width: 100%;
         max-width: 80rem;
@@ -369,7 +397,8 @@
             margin-left: 16rem;
         }
 
-        .topbar {
+        .topbar,
+        .mobile-nav {
             display: none;
         }
 
@@ -780,6 +809,12 @@
         background: rgb(244 63 94 / 0.1);
         border: 1px solid rgb(190 18 60 / 0.35);
         color: var(--danger-text);
+    }
+
+    .alert--success {
+        background: var(--status-active-bg);
+        border: 1px solid var(--status-active-text);
+        color: var(--status-active-text);
     }
 
     /* ---------- Stats ---------- */

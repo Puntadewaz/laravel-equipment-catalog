@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\Ability;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\EquipmentPageController;
 use App\Models\Equipment;
@@ -32,6 +34,19 @@ Route::prefix('equipment')->middleware('auth')->group(function () {
     // Not guarded by `can:update`: viewers get the form in read-only mode (see controller).
     Route::get('{equipment}/edit', [EquipmentPageController::class, 'edit'])
         ->name('equipment.edit');
+});
+
+// Categories. Every signed-in user can read; only `categories.manage` (admin) can write.
+Route::prefix('categories')->middleware('auth')->name('categories.')->group(function () {
+    Route::get('/', [CategoryController::class, 'index'])->name('index');
+
+    Route::middleware('can:'.Ability::ManageCategories->value)->group(function () {
+        Route::get('create', [CategoryController::class, 'create'])->name('create');
+        Route::post('/', [CategoryController::class, 'store'])->name('store');
+        Route::get('{category}/edit', [CategoryController::class, 'edit'])->name('edit');
+        Route::put('{category}', [CategoryController::class, 'update'])->name('update');
+        Route::delete('{category}', [CategoryController::class, 'destroy'])->name('destroy');
+    });
 });
 
 // JSON API lives on the web stack so it uses the session cookie and CSRF protection.
