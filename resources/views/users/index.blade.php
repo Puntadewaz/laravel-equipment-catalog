@@ -66,44 +66,33 @@
     <ul class="record-cards">
         @foreach ($users as $user)
             @php $isSelf = $user->id === $currentUserId; @endphp
-            <li class="glass record-card">
-                <dl class="record-card__fields">
-                    <div class="record-card__field">
-                        <dt>Nama</dt>
-                        <dd>
-                            {{ $user->name }}
-                            @if ($isSelf)
-                                <span class="field-hint">(Anda)</span>
-                            @endif
-                        </dd>
-                    </div>
-                    <div class="record-card__field">
-                        <dt>Email</dt>
-                        <dd>{{ $user->email }}</dd>
-                    </div>
-                    <div class="record-card__field">
-                        <dt>Role</dt>
-                        <dd>
-                            <span class="role-badge role-badge--{{ $user->role === \App\Models\Role::ADMIN ? 'admin' : 'viewer' }}">{{ $user->roleModel?->name ?? $user->role }}</span>
-                        </dd>
-                    </div>
-                    <div class="record-card__field">
-                        <dt>Status</dt>
-                        <dd>
-                            <span class="status-pill status-pill--{{ $user->is_active ? 'active' : 'inactive' }}">{{ $user->is_active ? 'Aktif' : 'Nonaktif' }}</span>
-                        </dd>
-                    </div>
-                </dl>
-                <div class="record-card__footer">
-                    <a href="{{ route('users.edit', $user) }}" class="btn btn-secondary">Ubah</a>
-                    @unless ($isSelf)
-                        <form method="POST" action="{{ route('users.destroy', $user) }}" data-confirm="Hapus pengguna {{ $user->name }}? Tindakan ini tidak bisa dibatalkan.">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-danger">Hapus</button>
-                        </form>
-                    @endunless
+            <li class="glass record-card record-card--compact">
+                <div class="record-card__body">
+                    <p class="record-card__title" title="{{ $user->name }}">{{ $user->name }}@if ($isSelf) <span class="record-card__tag">(Anda)</span>@endif</p>
+                    <p class="record-card__meta">
+                        <span class="record-card__meta-item" title="{{ $user->email }}">{{ $user->email }}</span>
+                        <span class="record-card__sep" aria-hidden="true">·</span>
+                        <span class="record-card__meta-item">{{ $user->roleModel?->name ?? $user->role }}</span>
+                        <span class="record-card__sep" aria-hidden="true">·</span>
+                        <span class="status-pill status-pill--sm status-pill--{{ $user->is_active ? 'active' : 'inactive' }}">{{ $user->is_active ? 'Aktif' : 'Nonaktif' }}</span>
+                    </p>
                 </div>
+                @can('user.manage')
+                    <div class="record-card__actions">
+                        <a href="{{ route('users.edit', $user) }}" class="icon-btn" aria-label="Ubah {{ $user->name }}" title="Ubah">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                        </a>
+                        @unless ($isSelf)
+                            <form method="POST" action="{{ route('users.destroy', $user) }}" data-confirm="Hapus pengguna {{ $user->name }}? Tindakan ini tidak bisa dibatalkan.">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="icon-btn icon-btn--danger" aria-label="Hapus {{ $user->name }}" title="Hapus">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                                </button>
+                            </form>
+                        @endunless
+                    </div>
+                @endcan
             </li>
         @endforeach
     </ul>

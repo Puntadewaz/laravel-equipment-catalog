@@ -1,6 +1,8 @@
 import { initEquipmentList } from './equipment/list.js';
 import { initEquipmentForm } from './equipment/form.js';
+import { initNav } from './layout/nav.js';
 
+initNav();
 initEquipmentList();
 initEquipmentForm();
 

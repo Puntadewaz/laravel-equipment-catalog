@@ -58,8 +58,12 @@
     <a href="#main" class="skip-link">Lewati ke konten utama</a>
 
     <div class="app-shell">
-        {{-- Desktop: fixed sidebar. --}}
-        <aside class="sidebar glass glass-strong" aria-label="Navigasi utama">
+        {{-- Desktop: fixed sidebar. Below 64rem it becomes a drawer opened from the topbar. --}}
+        <aside class="sidebar glass glass-strong" id="sidebar" aria-label="Navigasi utama">
+            <button type="button" class="icon-btn sidebar__close" data-nav-close aria-label="Tutup menu">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+
             <a href="{{ route('equipment.index') }}" class="brand">
                 <span class="brand__mark" aria-hidden="true">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
@@ -99,32 +103,21 @@
         </aside>
 
         <div class="app-content">
-            {{-- Mobile and tablet: sticky topbar and a horizontal menu row. --}}
+            {{-- Below 64rem: topbar with the menu button. Logout lives in the drawer footer. --}}
             <header class="topbar glass glass-strong">
-                <a href="{{ route('equipment.index') }}" class="brand brand--compact">
-                    <span class="brand__mark" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
-                    </span>
-                    <span class="brand__name">Katalog Peralatan</span>
-                </a>
-                <div class="topbar__actions">
-                    <span class="avatar" aria-hidden="true" title="{{ $user->name }} ({{ $roleName }})">{{ $initial }}</span>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="icon-btn" aria-label="Keluar" title="Keluar">
-                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
-                        </button>
-                    </form>
+                <div class="topbar__start">
+                    <button type="button" class="icon-btn" data-nav-toggle aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+                    <a href="{{ route('equipment.index') }}" class="brand brand--compact">
+                        <span class="brand__mark" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+                        </span>
+                        <span class="brand__name">Katalog Peralatan</span>
+                    </a>
                 </div>
+                <span class="avatar" aria-hidden="true" title="{{ $user->name }} ({{ $roleName }})">{{ $initial }}</span>
             </header>
-
-            <nav class="mobile-nav" aria-label="Menu">
-                @foreach ($navItems as $item)
-                    @if ($item['ability'] === null || $user->can($item['ability']))
-                        <a href="{{ $item['href'] }}" class="mobile-nav__link" @if ($item['active']) aria-current="page" @endif>{{ $item['label'] }}</a>
-                    @endif
-                @endforeach
-            </nav>
 
             <main id="main" class="app-main" tabindex="-1">
                 @if (session('status'))
@@ -139,6 +132,7 @@
         </div>
     </div>
 
+    <div class="nav-backdrop" data-nav-backdrop aria-hidden="true"></div>
     <div id="toast-region" class="toast-region" aria-live="polite"></div>
 </body>
 </html>

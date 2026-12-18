@@ -161,11 +161,12 @@
         min-height: 100dvh;
     }
 
+    /* Below 64rem the sidebar is an off-canvas drawer. At 64rem and up it is fixed on the left. */
     .sidebar {
-        display: none;
+        display: flex;
         position: fixed;
         inset: 0 auto 0 0;
-        width: 16rem;
+        width: min(18rem, 85vw);
         flex-direction: column;
         gap: 1.5rem;
         padding: 1.5rem 1rem;
@@ -173,7 +174,21 @@
         border-top: 0;
         border-bottom: 0;
         border-left: 0;
-        z-index: 20;
+        z-index: 40;
+        transform: translateX(-100%);
+        visibility: hidden;
+        transition: transform 200ms ease-out, visibility 200ms;
+    }
+
+    body.nav-open .sidebar {
+        transform: none;
+        visibility: visible;
+    }
+
+    .sidebar__close {
+        position: absolute;
+        top: 0.75rem;
+        right: 0.75rem;
     }
 
     .brand {
@@ -342,38 +357,38 @@
         border-right: 0;
     }
 
-    .topbar__actions {
+    .topbar__start {
         display: flex;
         align-items: center;
         gap: 0.5rem;
+        min-width: 0;
     }
 
-    /* Mobile and tablet menu row. Hidden on large screens, where the sidebar shows the same items. */
-    .mobile-nav {
-        display: flex;
-        gap: 0.5rem;
-        overflow-x: auto;
-        padding: 0.75rem 1rem 0;
+    /* Drawer scrim and scroll lock. Below 64rem only; the sidebar is always visible above that. */
+    .nav-backdrop {
+        display: none;
     }
 
-    .mobile-nav__link {
-        flex: none;
-        min-height: 2.75rem;
-        display: inline-flex;
-        align-items: center;
-        padding: 0 0.875rem;
-        border-radius: 999px;
-        color: var(--text-2);
-        font-size: 0.875rem;
-        font-weight: 500;
-        text-decoration: none;
-        background: rgb(255 255 255 / 0.5);
-    }
+    @media (max-width: 63.99rem) {
+        .nav-backdrop {
+            display: block;
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            background: rgb(30 41 59 / 0.35);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 200ms ease-out;
+        }
 
-    .mobile-nav__link[aria-current='page'] {
-        background: rgb(255 255 255 / 0.9);
-        color: var(--text-1);
-        box-shadow: 0 1px 2px rgb(30 41 59 / 0.06);
+        body.nav-open .nav-backdrop {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        body.nav-open {
+            overflow: hidden;
+        }
     }
 
     .app-main {
@@ -391,15 +406,21 @@
 
     @media (min-width: 64rem) {
         .sidebar {
-            display: flex;
+            width: 16rem;
+            transform: none;
+            visibility: visible;
+            z-index: 20;
+        }
+
+        .sidebar__close {
+            display: none;
         }
 
         .app-content {
             margin-left: 16rem;
         }
 
-        .topbar,
-        .mobile-nav {
+        .topbar {
             display: none;
         }
 
@@ -463,6 +484,35 @@
     @media (min-width: 48rem) {
         .btn.page-header__action--desktop-only {
             display: inline-flex;
+        }
+    }
+
+    /* Mobile header: one compact row. Subtitle and breadcrumb are dropped to save vertical space. */
+    @media (max-width: 47.99rem) {
+        .page-header {
+            flex-wrap: nowrap;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .page-header > div:first-child {
+            min-width: 0;
+        }
+
+        .breadcrumb,
+        .page-subtitle {
+            display: none;
+        }
+
+        .page-title {
+            font-size: 1.25rem;
+            line-height: 1.75rem;
+        }
+
+        .btn.page-header__action {
+            min-height: 2.25rem;
+            padding: 0 0.75rem;
+            font-size: 0.8125rem;
         }
     }
 
@@ -569,6 +619,16 @@
     .icon-btn--danger:hover {
         background: rgb(190 18 60 / 0.1);
         color: var(--danger-text);
+    }
+
+    .icon-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+
+    .icon-btn:disabled:hover {
+        background: transparent;
+        color: var(--text-2);
     }
 
     /* Floating action button, mobile only. */
@@ -808,8 +868,24 @@
 
     /* ---------- Forms ---------- */
 
+    /* Tighter on mobile; the field rhythm is set in .form-panel .field below. */
     .form-panel {
-        padding: 1.5rem;
+        padding: 1rem;
+    }
+
+    .form-panel .field {
+        gap: 0.25rem;
+        margin-bottom: 0.75rem;
+    }
+
+    @media (min-width: 48rem) {
+        .form-panel {
+            padding: 1.5rem;
+        }
+
+        .form-panel .field {
+            margin-bottom: 1rem;
+        }
     }
 
     .form-actions {
@@ -1245,6 +1321,10 @@
         padding: 0;
     }
 
+    .record-cards {
+        gap: 0.5rem;
+    }
+
     .equipment-card,
     .record-card {
         display: grid;
@@ -1277,8 +1357,7 @@
         color: var(--text-2);
     }
 
-    .equipment-card__footer,
-    .record-card__footer {
+    .equipment-card__footer {
         display: flex;
         justify-content: flex-end;
         gap: 0.5rem;
@@ -1294,25 +1373,77 @@
         }
     }
 
-    /* Categories, users, and roles: label + value pairs inside a record card. */
-    .record-card__fields {
-        display: grid;
-        gap: 0.625rem;
-        margin: 0;
+    /* Categories, users, and roles: one dense row per record.
+       Name on top, metadata on one line, icon actions on the right. Height is about 68px (44px action buttons + 12px padding). */
+    .record-card--compact {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
     }
 
-    .record-card__field dt {
-        font-size: 0.75rem;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
+    .record-card__body {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .record-card__title {
+        overflow: hidden;
+        font-size: 0.9375rem;
+        line-height: 1.25rem;
+        font-weight: 600;
+        color: var(--text-1);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .record-card__tag {
+        font-size: 0.8125rem;
+        font-weight: 400;
         color: var(--text-3);
     }
 
-    .record-card__field dd {
-        margin: 0.125rem 0 0;
-        font-size: 0.875rem;
-        color: var(--text-1);
-        overflow-wrap: anywhere;
+    .record-card__meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 0.375rem;
+        row-gap: 0.125rem;
+        margin-top: 0.125rem;
+        min-height: 1.125rem;
+        font-size: 0.8125rem;
+        line-height: 1.125rem;
+        color: var(--text-2);
+    }
+
+    .record-card__meta-item {
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .record-card__sep {
+        color: var(--text-3);
+    }
+
+    .record-card__actions {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .record-card__actions form {
+        display: flex;
+    }
+
+    .status-pill--sm {
+        min-height: 1.25rem;
+        padding: 0 0.5rem;
+        font-size: 0.75rem;
+        line-height: 1.25rem;
     }
 
     /* Category badge: color is picked from the name, and the name is always shown too. */
