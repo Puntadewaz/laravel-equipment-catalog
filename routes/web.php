@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\EquipmentPageController;
+use App\Http\Controllers\ProfileController;
 use App\Models\Equipment;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +48,13 @@ Route::prefix('categories')->middleware('auth')->name('categories.')->group(func
         Route::put('{category}', [CategoryController::class, 'update'])->name('update');
         Route::delete('{category}', [CategoryController::class, 'destroy'])->name('destroy');
     });
+});
+
+// Profile of the signed-in user. Every role may use it; it only ever acts on the current user.
+Route::prefix('profile')->middleware('auth')->name('profile.')->group(function () {
+    Route::get('/', [ProfileController::class, 'edit'])->name('edit');
+    Route::put('/', [ProfileController::class, 'update'])->name('update');
+    Route::put('password', [ProfileController::class, 'updatePassword'])->name('password');
 });
 
 // JSON API lives on the web stack so it uses the session cookie and CSRF protection.
