@@ -10,7 +10,7 @@
             <h1 class="page-title">Kategori</h1>
             <p class="page-subtitle">Kategori dipakai untuk mengelompokkan peralatan.</p>
         </div>
-        @can('categories.manage')
+        @can('category.manage')
             <a href="{{ route('categories.create') }}" class="btn btn-primary page-header__action">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 Tambah kategori
@@ -21,7 +21,7 @@
     @if ($categories->isEmpty())
         <div class="glass state-panel">
             <h2 class="state-panel__title">Belum ada kategori</h2>
-            @can('categories.manage')
+            @can('category.manage')
                 <p class="state-panel__desc">Tambahkan kategori pertama untuk mengelompokkan peralatan.</p>
                 <a href="{{ route('categories.create') }}" class="btn btn-primary">Tambah kategori pertama</a>
             @else
@@ -36,7 +36,7 @@
                     <tr>
                         <th scope="col">Nama</th>
                         <th scope="col">Jumlah peralatan</th>
-                        @can('categories.manage')
+                        @can('category.manage')
                             <th scope="col" class="cell-actions"><span class="sr-only">Aksi</span></th>
                         @endcan
                     </tr>
@@ -46,7 +46,7 @@
                         <tr>
                             <td>{{ $category->name }}</td>
                             <td>{{ $category->equipment_count }}</td>
-                            @can('categories.manage')
+                            @can('category.manage')
                                 <td class="cell-actions">
                                     <div class="row-actions">
                                         <a href="{{ route('categories.edit', $category) }}" class="btn btn-secondary">Ubah</a>

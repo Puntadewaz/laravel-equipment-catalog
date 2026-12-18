@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Users;
 
-use App\Enums\UserRole;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\UserAccountService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,8 +21,8 @@ class UserManagementTest extends TestCase
 
     public function test_viewer_gets_403_on_every_user_route_and_nothing_changes(): void
     {
-        $viewer = $this->user(UserRole::Viewer);
-        $target = $this->user(UserRole::Viewer, 'target@example.test');
+        $viewer = $this->user(Role::VIEWER);
+        $target = $this->user(Role::VIEWER, 'target@example.test');
 
         $this->actingAs($viewer)->get('/users')->assertForbidden();
         $this->actingAs($viewer)->get('/users/create')->assertForbidden();
@@ -38,12 +38,12 @@ class UserManagementTest extends TestCase
 
     public function test_viewer_does_not_see_the_users_menu_but_admin_does(): void
     {
-        $this->actingAs($this->user(UserRole::Viewer))
+        $this->actingAs($this->user(Role::VIEWER))
             ->get('/equipment')
             ->assertOk()
             ->assertDontSee('href="'.url('/users').'"', false);
 
-        $this->actingAs($this->user(UserRole::Admin))
+        $this->actingAs($this->user(Role::ADMIN))
             ->get('/equipment')
             ->assertOk()
             ->assertSee('href="'.url('/users').'"', false);
@@ -51,9 +51,9 @@ class UserManagementTest extends TestCase
 
     public function test_admin_sees_all_users_with_role_and_status(): void
     {
-        $this->user(UserRole::Viewer, 'nonaktif@example.test', false);
+        $this->user(Role::VIEWER, 'nonaktif@example.test', false);
 
-        $this->actingAs($this->user(UserRole::Admin))
+        $this->actingAs($this->user(Role::ADMIN))
             ->get('/users')
             ->assertOk()
             ->assertSee('nonaktif@example.test')
@@ -62,21 +62,21 @@ class UserManagementTest extends TestCase
 
     public function test_admin_can_create_a_user_with_a_hashed_password(): void
     {
-        $this->actingAs($this->user(UserRole::Admin))
+        $this->actingAs($this->user(Role::ADMIN))
             ->post('/users', $this->createPayload('baru@example.test', 'viewer'))
             ->assertRedirect('/users')
             ->assertSessionHas('status');
 
         $created = User::query()->where('email', 'baru@example.test')->firstOrFail();
-        $this->assertSame(UserRole::Viewer, $created->role);
+        $this->assertSame(Role::VIEWER, $created->role);
         $this->assertTrue($created->is_active);
         $this->assertTrue(Hash::check('password-awal-1', $created->password));
     }
 
     public function test_create_rejects_duplicate_email_invalid_role_and_weak_password(): void
     {
-        $this->user(UserRole::Viewer, 'ada@example.test');
-        $admin = $this->user(UserRole::Admin);
+        $this->user(Role::VIEWER, 'ada@example.test');
+        $admin = $this->user(Role::ADMIN);
 
         $this->actingAs($admin)
             ->post('/users', $this->createPayload('ada@example.test'))
@@ -96,8 +96,8 @@ class UserManagementTest extends TestCase
 
     public function test_admin_can_change_another_users_role_and_status(): void
     {
-        $admin = $this->user(UserRole::Admin);
-        $target = $this->user(UserRole::Viewer, 'target@example.test');
+        $admin = $this->user(Role::ADMIN);
+        $target = $this->user(Role::VIEWER, 'target@example.test');
 
         $this->actingAs($admin)
             ->put("/users/{$target->id}", $this->updatePayload($target, ['role' => 'admin', 'is_active' => '0']))
@@ -109,8 +109,8 @@ class UserManagementTest extends TestCase
 
     public function test_admin_cannot_demote_their_own_account(): void
     {
-        $admin = $this->user(UserRole::Admin);
-        $this->user(UserRole::Admin, 'admin2@example.test');
+        $admin = $this->user(Role::ADMIN);
+        $this->user(Role::ADMIN, 'admin2@example.test');
 
         $this->actingAs($admin)
             ->put("/users/{$admin->id}", $this->updatePayload($admin, ['role' => 'viewer']))
@@ -121,8 +121,8 @@ class UserManagementTest extends TestCase
 
     public function test_admin_cannot_deactivate_their_own_account(): void
     {
-        $admin = $this->user(UserRole::Admin);
-        $this->user(UserRole::Admin, 'admin2@example.test');
+        $admin = $this->user(Role::ADMIN);
+        $this->user(Role::ADMIN, 'admin2@example.test');
 
         $this->actingAs($admin)
             ->put("/users/{$admin->id}", $this->updatePayload($admin, ['is_active' => '0']))
@@ -133,8 +133,8 @@ class UserManagementTest extends TestCase
 
     public function test_admin_cannot_delete_their_own_account(): void
     {
-        $admin = $this->user(UserRole::Admin);
-        $this->user(UserRole::Admin, 'admin2@example.test');
+        $admin = $this->user(Role::ADMIN);
+        $this->user(Role::ADMIN, 'admin2@example.test');
 
         $this->actingAs($admin)
             ->delete("/users/{$admin->id}")
@@ -145,8 +145,8 @@ class UserManagementTest extends TestCase
 
     public function test_admin_can_delete_another_user(): void
     {
-        $admin = $this->user(UserRole::Admin);
-        $target = $this->user(UserRole::Viewer, 'target@example.test');
+        $admin = $this->user(Role::ADMIN);
+        $target = $this->user(Role::VIEWER, 'target@example.test');
 
         $this->actingAs($admin)->delete("/users/{$target->id}")->assertRedirect('/users');
 
@@ -155,16 +155,16 @@ class UserManagementTest extends TestCase
 
     public function test_the_last_active_admin_cannot_be_removed_by_another_actor(): void
     {
-        $onlyAdmin = $this->user(UserRole::Admin, 'only@example.test');
+        $onlyAdmin = $this->user(Role::ADMIN, 'only@example.test');
         // Not an admin any more, so it cannot be the acting user in the UI. The service still
         // must refuse to leave the system without an active admin.
-        $inactiveActor = $this->user(UserRole::Viewer, 'actor@example.test', false);
+        $inactiveActor = $this->user(Role::VIEWER, 'actor@example.test', false);
 
         try {
             app(UserAccountService::class)->update($inactiveActor, $onlyAdmin, [
                 'name' => $onlyAdmin->name,
                 'email' => $onlyAdmin->email,
-                'role' => UserRole::Viewer,
+                'role' => Role::VIEWER,
                 'is_active' => true,
             ]);
             $this->fail('Admin aktif terakhir seharusnya tidak bisa diturunkan.');
@@ -177,8 +177,8 @@ class UserManagementTest extends TestCase
 
     public function test_the_last_active_admin_cannot_be_deleted_by_another_actor(): void
     {
-        $onlyAdmin = $this->user(UserRole::Admin, 'only@example.test');
-        $inactiveActor = $this->user(UserRole::Viewer, 'actor@example.test', false);
+        $onlyAdmin = $this->user(Role::ADMIN, 'only@example.test');
+        $inactiveActor = $this->user(Role::VIEWER, 'actor@example.test', false);
 
         $this->expectException(ValidationException::class);
         app(UserAccountService::class)->delete($inactiveActor, $onlyAdmin);
@@ -186,8 +186,8 @@ class UserManagementTest extends TestCase
 
     public function test_one_of_two_admins_can_be_deactivated(): void
     {
-        $admin = $this->user(UserRole::Admin);
-        $other = $this->user(UserRole::Admin, 'admin2@example.test');
+        $admin = $this->user(Role::ADMIN);
+        $other = $this->user(Role::ADMIN, 'admin2@example.test');
 
         $this->actingAs($admin)
             ->put("/users/{$other->id}", $this->updatePayload($other, ['is_active' => '0']))
@@ -198,7 +198,7 @@ class UserManagementTest extends TestCase
 
     public function test_deactivated_user_cannot_sign_in(): void
     {
-        $this->user(UserRole::Viewer, 'nonaktif@example.test', false);
+        $this->user(Role::VIEWER, 'nonaktif@example.test', false);
 
         $this->post('/login', ['email' => 'nonaktif@example.test', 'password' => 'password'])
             ->assertSessionHasErrors(['email' => 'Email atau password salah.'])
@@ -209,7 +209,7 @@ class UserManagementTest extends TestCase
 
     public function test_deactivation_ends_an_open_session_on_the_next_request(): void
     {
-        $user = $this->user(UserRole::Viewer, 'aktif@example.test');
+        $user = $this->user(Role::VIEWER, 'aktif@example.test');
         $this->actingAs($user)->get('/equipment')->assertOk();
 
         $user->update(['is_active' => false]);
@@ -221,7 +221,7 @@ class UserManagementTest extends TestCase
 
     public function test_deactivated_user_gets_401_on_the_api(): void
     {
-        $user = $this->user(UserRole::Admin, 'nonaktif@example.test', false);
+        $user = $this->user(Role::ADMIN, 'nonaktif@example.test', false);
 
         $this->actingAs($user)
             ->getJson('/api/equipment')
@@ -231,12 +231,12 @@ class UserManagementTest extends TestCase
 
     public function test_new_accounts_default_to_active(): void
     {
-        $user = User::factory()->create(['role' => UserRole::Viewer]);
+        $user = User::factory()->create(['role' => Role::VIEWER]);
 
         $this->assertTrue($user->fresh()->is_active);
     }
 
-    private function user(UserRole $role, ?string $email = null, bool $active = true): User
+    private function user(string $role, ?string $email = null, bool $active = true): User
     {
         return User::factory()->create([
             'role' => $role,
@@ -271,7 +271,7 @@ class UserManagementTest extends TestCase
         return array_merge([
             'name' => $user->name,
             'email' => $user->email,
-            'role' => $user->role->value,
+            'role' => $user->role,
             'is_active' => $user->is_active ? '1' : '0',
         ], $overrides);
     }

@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * User management (admin only). Route middleware `can:users.manage` guards every action.
+ * User management (admin only). Route middleware `can:user.manage` guards every action.
  * Account rules that need the whole set of admins live in UserAccountService.
  */
 class UserController extends Controller

@@ -20,15 +20,15 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Bootstrap any application services.
      *
-     * Every Ability becomes a Gate, so routes can use `can:categories.manage` and views `@can(...)`.
-     * The mapping of roles to abilities stays in UserRole::abilities().
+     * Every Ability becomes a Gate, so routes can use `can:category.manage` and views `@can(...)`.
+     * The gate reads the user's role from the database (see User::hasPermission()).
      */
     public function boot(): void
     {
         foreach (Ability::cases() as $ability) {
             Gate::define(
                 $ability->value,
-                fn (User $user): bool => in_array($ability, $user->role->abilities(), true),
+                fn (User $user): bool => $user->hasPermission($ability),
             );
         }
     }

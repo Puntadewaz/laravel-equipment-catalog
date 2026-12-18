@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Equipment;
 
-use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Equipment;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -261,12 +261,12 @@ class EquipmentSearchFilterTest extends TestCase
 
     private function viewer(): User
     {
-        return User::factory()->create(['role' => UserRole::Viewer]);
+        return User::factory()->create(['role' => Role::VIEWER]);
     }
 
     private function admin(): User
     {
-        return User::factory()->create(['role' => UserRole::Admin]);
+        return User::factory()->create(['role' => Role::ADMIN]);
     }
 
     private function seedEquipment(): void

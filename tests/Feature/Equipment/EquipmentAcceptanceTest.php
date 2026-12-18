@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Equipment;
 
-use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Equipment;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -34,7 +34,7 @@ class EquipmentAcceptanceTest extends TestCase
      */
     public function test_viewer_cannot_change_equipment_via_backend(): void
     {
-        $viewer = $this->userWithRole(UserRole::Viewer);
+        $viewer = $this->userWithRole(Role::VIEWER);
         $item = $this->createEquipment('EQP-001', 'Bor Listrik');
         $countBefore = Equipment::query()->count();
 
@@ -61,7 +61,7 @@ class EquipmentAcceptanceTest extends TestCase
      */
     public function test_adding_equipment_with_duplicate_code_is_rejected(): void
     {
-        $admin = $this->userWithRole(UserRole::Admin);
+        $admin = $this->userWithRole(Role::ADMIN);
         $this->createEquipment('EQP-001', 'Bor Listrik');
         $countBefore = Equipment::query()->count();
 
@@ -79,7 +79,7 @@ class EquipmentAcceptanceTest extends TestCase
      */
     public function test_updating_without_changing_code_succeeds(): void
     {
-        $admin = $this->userWithRole(UserRole::Admin);
+        $admin = $this->userWithRole(Role::ADMIN);
         $item = $this->createEquipment('EQP-001', 'Bor Listrik');
 
         $this->actingAs($admin)
@@ -95,7 +95,7 @@ class EquipmentAcceptanceTest extends TestCase
         ]);
     }
 
-    private function userWithRole(UserRole $role): User
+    private function userWithRole(string $role): User
     {
         return User::factory()->create(['role' => $role]);
     }

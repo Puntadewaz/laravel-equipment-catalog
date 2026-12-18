@@ -2,13 +2,12 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * Creating an account. Access is enforced by the `can:users.manage` route middleware.
+ * Creating an account. Access is enforced by the `can:user.manage` route middleware.
  */
 class StoreUserRequest extends FormRequest
 {
@@ -33,7 +32,7 @@ class StoreUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
-            'role' => ['required', Rule::enum(UserRole::class)],
+            'role' => ['required', 'string', Rule::exists('roles', 'slug')],
             'is_active' => ['required', 'boolean'],
             'password' => ['required', 'string', 'confirmed', Password::min(8)],
         ];
@@ -51,9 +50,9 @@ class StoreUserRequest extends FormRequest
     }
 
     /**
-     * Validated account fields, with the role as an enum and is_active as a bool.
+     * Validated account fields, with is_active as a bool.
      *
-     * @return array{name: string, email: string, role: UserRole, is_active: bool}
+     * @return array{name: string, email: string, role: string, is_active: bool}
      */
     public function accountData(): array
     {
@@ -62,7 +61,7 @@ class StoreUserRequest extends FormRequest
         return [
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'role' => UserRole::from($validated['role']),
+            'role' => $validated['role'],
             'is_active' => (bool) $validated['is_active'],
         ];
     }

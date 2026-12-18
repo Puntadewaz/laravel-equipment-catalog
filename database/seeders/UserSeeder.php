@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Enums\UserRole;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -24,8 +24,8 @@ class UserSeeder extends Seeder
         }
 
         $accounts = [
-            ['name' => 'Admin Uji', 'email' => 'admin@example.test', 'role' => UserRole::Admin],
-            ['name' => 'Viewer Uji', 'email' => 'viewer@example.test', 'role' => UserRole::Viewer],
+            ['name' => 'Admin Uji', 'email' => 'admin@example.test', 'role' => Role::ADMIN],
+            ['name' => 'Viewer Uji', 'email' => 'viewer@example.test', 'role' => Role::VIEWER],
         ];
 
         foreach ($accounts as $account) {

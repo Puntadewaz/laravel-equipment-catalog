@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Enums\UserRole;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 class UserAccountService
 {
     /**
-     * @param  array{name: string, email: string, role: UserRole, is_active: bool, password: string}  $data
+     * @param  array{name: string, email: string, role: string, is_active: bool, password: string}  $data
      */
     public function create(array $data): User
     {
@@ -28,7 +28,7 @@ class UserAccountService
     }
 
     /**
-     * @param  array{name: string, email: string, role: UserRole, is_active: bool}  $data
+     * @param  array{name: string, email: string, role: string, is_active: bool}  $data
      */
     public function update(User $actor, User $target, array $data): void
     {
@@ -36,7 +36,7 @@ class UserAccountService
             $activeAdmins = $this->lockActiveAdmins();
 
             if ($this->isActiveAdmin($activeAdmins, $target)) {
-                $keepsAdminAccess = $data['role'] === UserRole::Admin && $data['is_active'];
+                $keepsAdminAccess = $data['role'] === Role::ADMIN && $data['is_active'];
 
                 if (! $keepsAdminAccess) {
                     $this->ensureCanRemoveAdminAccess($actor, $target, $activeAdmins, $data);
@@ -72,7 +72,7 @@ class UserAccountService
     private function lockActiveAdmins(): Collection
     {
         return User::query()
-            ->where('role', UserRole::Admin->value)
+            ->where('role', Role::ADMIN)
             ->where('is_active', true)
             ->lockForUpdate()
             ->get();
@@ -84,12 +84,12 @@ class UserAccountService
     }
 
     /**
-     * @param  array{role: UserRole, is_active: bool}  $data
+     * @param  array{role: string, is_active: bool}  $data
      */
     private function ensureCanRemoveAdminAccess(User $actor, User $target, Collection $activeAdmins, array $data): void
     {
         if ($actor->is($target)) {
-            $field = $data['role'] !== UserRole::Admin ? 'role' : 'is_active';
+            $field = $data['role'] !== Role::ADMIN ? 'role' : 'is_active';
 
             throw ValidationException::withMessages([
                 $field => 'Anda tidak bisa menurunkan role atau menonaktifkan akun sendiri.',

@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Equipment;
 
-use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Equipment;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -150,7 +150,7 @@ class EquipmentPagesTest extends TestCase
             'name' => 'Viewer',
             'email' => 'viewer@example.test',
             'password' => 'password',
-            'role' => UserRole::Viewer,
+            'role' => Role::VIEWER,
         ]);
     }
 
@@ -160,7 +160,7 @@ class EquipmentPagesTest extends TestCase
             'name' => 'Admin',
             'email' => 'admin@example.test',
             'password' => 'password',
-            'role' => UserRole::Admin,
+            'role' => Role::ADMIN,
         ]);
     }
 

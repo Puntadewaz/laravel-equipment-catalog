@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
 @php
-    use App\Enums\UserRole;
+    use App\Models\Role;
 
     $isEdit = $user !== null;
     $isSelf = $isEdit && $user->id === auth()->id();
     $listUrl = route('users.index');
-    $currentRole = $isEdit ? $user->role->value : UserRole::Viewer->value;
+    $currentRole = $isEdit ? $user->role : Role::VIEWER;
     $currentActive = $isEdit ? ($user->is_active ? '1' : '0') : '1';
 @endphp
 
@@ -78,7 +78,7 @@
             <input type="hidden" name="is_active" value="{{ $currentActive }}">
             <div class="field">
                 <span class="field-label">Role</span>
-                <p>{{ $currentRole === UserRole::Admin->value ? 'Admin' : 'Viewer' }}</p>
+                <p>{{ $currentRole === Role::ADMIN ? 'Admin' : 'Viewer' }}</p>
             </div>
             <div class="field">
                 <span class="field-label">Status</span>
@@ -88,8 +88,8 @@
             <div class="field">
                 <label for="role">Role <span aria-hidden="true">*</span></label>
                 <select id="role" name="role" required @error('role') aria-invalid="true" aria-describedby="role-error" @enderror>
-                    <option value="{{ UserRole::Admin->value }}" @selected(old('role', $currentRole) === UserRole::Admin->value)>Admin</option>
-                    <option value="{{ UserRole::Viewer->value }}" @selected(old('role', $currentRole) === UserRole::Viewer->value)>Viewer</option>
+                    <option value="{{ Role::ADMIN }}" @selected(old('role', $currentRole) === Role::ADMIN)>Admin</option>
+                    <option value="{{ Role::VIEWER }}" @selected(old('role', $currentRole) === Role::VIEWER)>Viewer</option>
                 </select>
                 @error('role')
                     <p id="role-error" class="field-error">{{ $message }}</p>

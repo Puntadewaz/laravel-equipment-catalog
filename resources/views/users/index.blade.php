@@ -40,7 +40,7 @@
                         </td>
                         <td>{{ $user->email }}</td>
                         <td>
-                            <span class="role-badge role-badge--{{ $user->role->value }}">{{ $user->role === \App\Enums\UserRole::Admin ? 'Admin' : 'Viewer' }}</span>
+                            <span class="role-badge role-badge--{{ $user->role }}">{{ $user->role === \App\Models\Role::ADMIN ? 'Admin' : 'Viewer' }}</span>
                         </td>
                         <td>
                             <span class="status-pill status-pill--{{ $user->is_active ? 'active' : 'inactive' }}">{{ $user->is_active ? 'Aktif' : 'Nonaktif' }}</span>

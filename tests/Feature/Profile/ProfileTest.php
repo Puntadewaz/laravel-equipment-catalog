@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Profile;
 
-use App\Enums\UserRole;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -19,13 +19,13 @@ class ProfileTest extends TestCase
 
     public function test_every_role_can_open_their_profile(): void
     {
-        $this->actingAs($this->user(UserRole::Viewer))->get('/profile')->assertOk()->assertSee('Ganti password');
-        $this->actingAs($this->user(UserRole::Admin))->get('/profile')->assertOk();
+        $this->actingAs($this->user(Role::VIEWER))->get('/profile')->assertOk()->assertSee('Ganti password');
+        $this->actingAs($this->user(Role::ADMIN))->get('/profile')->assertOk();
     }
 
     public function test_user_can_change_their_name_and_email(): void
     {
-        $user = $this->user(UserRole::Viewer);
+        $user = $this->user(Role::VIEWER);
 
         $this->actingAs($user)
             ->put('/profile', ['name' => '  Nama Baru  ', 'email' => 'Baru@Example.test'])
@@ -37,7 +37,7 @@ class ProfileTest extends TestCase
 
     public function test_keeping_the_same_email_is_accepted(): void
     {
-        $user = $this->user(UserRole::Viewer);
+        $user = $this->user(Role::VIEWER);
 
         $this->actingAs($user)
             ->put('/profile', ['name' => 'Lama', 'email' => $user->email])
@@ -46,8 +46,8 @@ class ProfileTest extends TestCase
 
     public function test_email_taken_by_another_account_is_rejected(): void
     {
-        $other = $this->user(UserRole::Admin, 'other@example.test');
-        $user = $this->user(UserRole::Viewer);
+        $other = $this->user(Role::ADMIN, 'other@example.test');
+        $user = $this->user(Role::VIEWER);
 
         $this->actingAs($user)
             ->put('/profile', ['name' => 'Nama', 'email' => $other->email])
@@ -58,14 +58,14 @@ class ProfileTest extends TestCase
 
     public function test_name_and_email_are_required(): void
     {
-        $this->actingAs($this->user(UserRole::Viewer))
+        $this->actingAs($this->user(Role::VIEWER))
             ->put('/profile', ['name' => '', 'email' => 'bukan-email'])
             ->assertSessionHasErrors(['name', 'email']);
     }
 
     public function test_password_change_requires_the_correct_current_password(): void
     {
-        $user = $this->user(UserRole::Viewer);
+        $user = $this->user(Role::VIEWER);
         $hashBefore = $user->password;
 
         $this->actingAs($user)
@@ -81,7 +81,7 @@ class ProfileTest extends TestCase
 
     public function test_password_confirmation_must_match(): void
     {
-        $this->actingAs($this->user(UserRole::Viewer))
+        $this->actingAs($this->user(Role::VIEWER))
             ->put('/profile/password', [
                 'current_password' => 'password',
                 'password' => 'password-baru-1',
@@ -92,7 +92,7 @@ class ProfileTest extends TestCase
 
     public function test_new_password_must_be_at_least_8_characters(): void
     {
-        $this->actingAs($this->user(UserRole::Viewer))
+        $this->actingAs($this->user(Role::VIEWER))
             ->put('/profile/password', [
                 'current_password' => 'password',
                 'password' => 'pendek',
@@ -103,7 +103,7 @@ class ProfileTest extends TestCase
 
     public function test_new_password_must_differ_from_the_current_one(): void
     {
-        $this->actingAs($this->user(UserRole::Viewer))
+        $this->actingAs($this->user(Role::VIEWER))
             ->put('/profile/password', [
                 'current_password' => 'password',
                 'password' => 'password',
@@ -114,7 +114,7 @@ class ProfileTest extends TestCase
 
     public function test_successful_password_change_stores_a_hash_and_keeps_the_session(): void
     {
-        $user = $this->user(UserRole::Viewer);
+        $user = $this->user(Role::VIEWER);
 
         $this->actingAs($user)
             ->put('/profile/password', [
@@ -133,7 +133,7 @@ class ProfileTest extends TestCase
         $this->get('/profile')->assertOk();
     }
 
-    private function user(UserRole $role, ?string $email = null): User
+    private function user(string $role, ?string $email = null): User
     {
         return User::factory()->create([
             'role' => $role,

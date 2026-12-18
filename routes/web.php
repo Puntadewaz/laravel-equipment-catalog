@@ -26,7 +26,8 @@ Route::post('/logout', [LoginController::class, 'destroy'])
     ->name('logout');
 
 // Equipment pages. The list fetches its data from the JSON API below.
-Route::prefix('equipment')->middleware('auth')->group(function () {
+// Reading needs `equipment.view`; writes are checked per action (see EquipmentPolicy).
+Route::prefix('equipment')->middleware(['auth', 'can:'.Ability::ViewEquipment->value])->group(function () {
     Route::get('/', [EquipmentPageController::class, 'index'])->name('equipment.index');
 
     Route::get('create', [EquipmentPageController::class, 'create'])
@@ -38,9 +39,11 @@ Route::prefix('equipment')->middleware('auth')->group(function () {
         ->name('equipment.edit');
 });
 
-// Categories. Every signed-in user can read; only `categories.manage` (admin) can write.
+// Categories. Reading needs `category.view`; writing needs `category.manage`.
 Route::prefix('categories')->middleware('auth')->name('categories.')->group(function () {
-    Route::get('/', [CategoryController::class, 'index'])->name('index');
+    Route::get('/', [CategoryController::class, 'index'])
+        ->middleware('can:'.Ability::ViewCategories->value)
+        ->name('index');
 
     Route::middleware('can:'.Ability::ManageCategories->value)->group(function () {
         Route::get('create', [CategoryController::class, 'create'])->name('create');
@@ -51,7 +54,7 @@ Route::prefix('categories')->middleware('auth')->name('categories.')->group(func
     });
 });
 
-// User management: admin only (`users.manage`). Every action is refused with 403 for other roles.
+// User management: `user.manage` only. Every action is refused with 403 for other roles.
 Route::prefix('users')->middleware(['auth', 'can:'.Ability::ManageUsers->value])->name('users.')->group(function () {
     Route::get('/', [UserController::class, 'index'])->name('index');
     Route::get('create', [UserController::class, 'create'])->name('create');
@@ -71,7 +74,9 @@ Route::prefix('profile')->middleware('auth')->name('profile.')->group(function (
 // JSON API lives on the web stack so it uses the session cookie and CSRF protection.
 // Guests get a 401 JSON envelope (see bootstrap/app.php).
 Route::prefix('api')->middleware('auth')->group(function () {
-    Route::get('equipment', [EquipmentController::class, 'index'])->name('api.equipment.index');
+    Route::get('equipment', [EquipmentController::class, 'index'])
+        ->middleware('can:'.Ability::ViewEquipment->value)
+        ->name('api.equipment.index');
 
     Route::post('equipment', [EquipmentController::class, 'store'])
         ->middleware('can:create,'.Equipment::class)

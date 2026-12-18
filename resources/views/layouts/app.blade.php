@@ -10,7 +10,7 @@
 <body class="app-body">
     @php
         $user = auth()->user();
-        $isAdmin = $user->role->value === 'admin';
+        $isAdmin = $user->role === 'admin';
         $initial = mb_strtoupper(mb_substr($user->name, 0, 1));
 
         // Menu items. `ability` is checked with Gate, so hidden items are also refused by the backend.
@@ -34,7 +34,7 @@
                 'label' => 'Pengguna',
                 'href' => route('users.index'),
                 'active' => request()->routeIs('users.*'),
-                'ability' => 'users.manage',
+                'ability' => 'user.manage',
                 'icon' => '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/><path d="M22 21a7 7 0 0 0-4-6.3"/>',
             ],
             [

@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Create and update share these rules. Access is enforced by the `can:categories.manage` route middleware.
+ * Create and update share these rules. Access is enforced by the `can:category.manage` route middleware.
  */
 class CategoryRequest extends FormRequest
 {

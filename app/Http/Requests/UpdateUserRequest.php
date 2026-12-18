@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -36,7 +35,7 @@ class UpdateUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'role' => ['required', Rule::enum(UserRole::class)],
+            'role' => ['required', 'string', Rule::exists('roles', 'slug')],
             'is_active' => ['required', 'boolean'],
         ];
     }
@@ -52,7 +51,7 @@ class UpdateUserRequest extends FormRequest
     }
 
     /**
-     * @return array{name: string, email: string, role: UserRole, is_active: bool}
+     * @return array{name: string, email: string, role: string, is_active: bool}
      */
     public function accountData(): array
     {
@@ -61,7 +60,7 @@ class UpdateUserRequest extends FormRequest
         return [
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'role' => UserRole::from($validated['role']),
+            'role' => $validated['role'],
             'is_active' => (bool) $validated['is_active'],
         ];
     }

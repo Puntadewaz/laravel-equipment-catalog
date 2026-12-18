@@ -10,7 +10,7 @@ use Illuminate\Http\RedirectResponse;
 
 /**
  * Category pages. Reading is open to every signed-in user (route `auth`).
- * Writing is restricted by route middleware `can:categories.manage`, so viewers get 403 on the backend.
+ * Writing is restricted by route middleware `can:category.manage`, so viewers get 403 on the backend.
  */
 class CategoryController extends Controller
 {
