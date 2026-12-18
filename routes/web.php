@@ -6,6 +6,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\EquipmentPageController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\UserController;
 use App\Models\Equipment;
 use Illuminate\Support\Facades\Route;
 
@@ -48,6 +49,16 @@ Route::prefix('categories')->middleware('auth')->name('categories.')->group(func
         Route::put('{category}', [CategoryController::class, 'update'])->name('update');
         Route::delete('{category}', [CategoryController::class, 'destroy'])->name('destroy');
     });
+});
+
+// User management: admin only (`users.manage`). Every action is refused with 403 for other roles.
+Route::prefix('users')->middleware(['auth', 'can:'.Ability::ManageUsers->value])->name('users.')->group(function () {
+    Route::get('/', [UserController::class, 'index'])->name('index');
+    Route::get('create', [UserController::class, 'create'])->name('create');
+    Route::post('/', [UserController::class, 'store'])->name('store');
+    Route::get('{user}/edit', [UserController::class, 'edit'])->name('edit');
+    Route::put('{user}', [UserController::class, 'update'])->name('update');
+    Route::delete('{user}', [UserController::class, 'destroy'])->name('destroy');
 });
 
 // Profile of the signed-in user. Every role may use it; it only ever acts on the current user.

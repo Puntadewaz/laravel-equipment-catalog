@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Support\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -21,8 +22,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Signs out other sessions of an account after its password changes (see ProfileController).
-        $middleware->appendToGroup('web', AuthenticateSession::class);
+        // AuthenticateSession: signs out other sessions of an account after its password changes (see ProfileController).
+        // EnsureUserIsActive: signs out a deactivated account on its next request.
+        $middleware->appendToGroup('web', [
+            AuthenticateSession::class,
+            EnsureUserIsActive::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

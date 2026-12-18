@@ -34,6 +34,7 @@ class UserSeeder extends Seeder
                 [
                     'name' => $account['name'],
                     'role' => $account['role'],
+                    'is_active' => true,
                     'password' => 'password',
                     'email_verified_at' => now(),
                 ],

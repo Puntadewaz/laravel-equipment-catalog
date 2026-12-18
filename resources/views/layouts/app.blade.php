@@ -31,6 +31,13 @@
                 'icon' => '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
             ],
             [
+                'label' => 'Pengguna',
+                'href' => route('users.index'),
+                'active' => request()->routeIs('users.*'),
+                'ability' => 'users.manage',
+                'icon' => '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/><path d="M22 21a7 7 0 0 0-4-6.3"/>',
+            ],
+            [
                 'label' => 'Profil',
                 'href' => route('profile.edit'),
                 'active' => request()->routeIs('profile.*'),

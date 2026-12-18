@@ -26,9 +26,9 @@ class LoginController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials)) {
-            // Same message for unknown email and wrong password, so the form
-            // does not reveal which accounts exist.
+        // Deactivated accounts cannot sign in. They get the same message as a wrong password,
+        // so the form does not reveal which accounts exist.
+        if (! Auth::attempt([...$credentials, 'is_active' => true])) {
             return back()
                 ->withErrors(['email' => 'Email atau password salah.'])
                 ->onlyInput('email');
