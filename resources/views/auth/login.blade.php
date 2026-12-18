@@ -9,6 +9,12 @@
 <body class="app-body">
     <main id="main" class="login-main">
         <section class="glass login-card" aria-labelledby="login-title">
+            <div class="login-brand" aria-hidden="true">
+                <span class="brand__mark brand__mark--lg">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+                </span>
+            </div>
+
             <h1 id="login-title" class="page-title">Masuk</h1>
             <p class="page-subtitle">Gunakan akun yang diberikan untuk mengakses katalog peralatan.</p>
 

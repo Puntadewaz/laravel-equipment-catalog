@@ -38,9 +38,20 @@ class EquipmentPagesTest extends TestCase
             ->get('/equipment')
             ->assertOk()
             ->assertSee('data-can-manage="0"', false)
+            ->assertSee('data-can-see-code="0"', false)
             ->assertDontSee('Tambah peralatan')
             ->assertDontSee('data-delete-dialog', false)
-            ->assertDontSee('>Aksi<', false);
+            ->assertDontSee('>Aksi<', false)
+            ->assertDontSee('>Kode<', false);
+    }
+
+    public function test_admin_list_shows_the_code_column(): void
+    {
+        $this->actingAs($this->admin())
+            ->get('/equipment')
+            ->assertOk()
+            ->assertSee('data-can-see-code="1"', false)
+            ->assertSee('>Kode<', false);
     }
 
     public function test_list_page_fetches_data_from_the_json_api(): void
@@ -74,7 +85,8 @@ class EquipmentPagesTest extends TestCase
             ->get("/equipment/{$item->id}/edit")
             ->assertOk()
             ->assertSee('data-readonly="1"', false)
-            ->assertSee('value="EQP-001"', false)
+            ->assertDontSee('name="code"', false)
+            ->assertDontSee('value="EQP-001"', false)
             ->assertSee('Nama EQP-001')
             ->assertSee('Lihat peralatan')
             ->assertDontSee('data-submit', false)
@@ -82,7 +94,6 @@ class EquipmentPagesTest extends TestCase
             ->assertDontSee('Hapus');
 
         $html = $response->getContent();
-        $this->assertMatchesRegularExpression('/<input[^>]+name="code"[^>]+readonly/s', $html);
         $this->assertMatchesRegularExpression('/<input[^>]+name="name"[^>]+readonly/s', $html);
         $this->assertMatchesRegularExpression('/<select[^>]+name="category_id"[^>]+disabled/s', $html);
         $this->assertMatchesRegularExpression('/<select[^>]+name="is_active"[^>]+disabled/s', $html);
@@ -102,6 +113,8 @@ class EquipmentPagesTest extends TestCase
             ->assertOk()
             ->assertSee('data-mode="create"', false)
             ->assertSee('data-api-method="POST"', false)
+            ->assertDontSee('aria-readonly', false)
+            ->assertDontSee('Kode tidak dapat diubah')
             ->assertSee('Elektronik')
             ->assertSee('Furnitur');
     }
@@ -120,6 +133,9 @@ class EquipmentPagesTest extends TestCase
             ->assertSee('data-api-method="PUT"', false)
             ->assertSee('data-api-url="'.url("/api/equipment/{$item->id}").'"', false)
             ->assertSee('value="EQP-042"', false)
+            // Admin edit: the code is locked, with a hint explaining why.
+            ->assertSee('aria-readonly="true"', false)
+            ->assertSee('Kode tidak dapat diubah')
             ->assertSee('Nama EQP-042');
     }
 

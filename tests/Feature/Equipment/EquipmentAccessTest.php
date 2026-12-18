@@ -50,7 +50,8 @@ class EquipmentAccessTest extends TestCase
             ->getJson('/api/equipment')
             ->assertOk()
             ->assertJson(['success' => true])
-            ->assertJsonPath('data.0.code', 'EQP-001')
+            ->assertJsonMissingPath('data.0.code')
+            ->assertJsonPath('data.0.name', 'Nama EQP-001')
             ->assertJsonPath('data.0.category.name', 'Elektronik')
             ->assertJsonStructure(['success', 'message', 'data', 'meta' => ['current_page', 'last_page', 'per_page', 'total']]);
     }
@@ -131,7 +132,8 @@ class EquipmentAccessTest extends TestCase
             ->postJson('/api/equipment', $this->payload('EQP-001'))
             ->assertUnprocessable()
             ->assertJson(['success' => false, 'code' => 'VALIDATION_FAILED'])
-            ->assertJsonValidationErrors(['code']);
+            ->assertJsonValidationErrors(['code'])
+            ->assertJsonPath('errors.code.0', 'Kode peralatan sudah dipakai.');
     }
 
     public function test_update_keeping_the_same_code_succeeds(): void
@@ -152,6 +154,58 @@ class EquipmentAccessTest extends TestCase
             ->putJson("/api/equipment/{$second->id}", $this->payload('EQP-001'))
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['code']);
+    }
+
+    /**
+     * The code is read-only after creation: any different code on update is rejected,
+     * even when it is not taken by another item.
+     */
+    public function test_admin_cannot_change_the_code_on_update(): void
+    {
+        $item = $this->createEquipment('EQP-001');
+
+        $this->actingAs($this->admin())
+            ->putJson("/api/equipment/{$item->id}", $this->payload('EQP-999', 'Nama Baru'))
+            ->assertUnprocessable()
+            ->assertJson(['success' => false, 'code' => 'VALIDATION_FAILED'])
+            ->assertJsonValidationErrors(['code'])
+            ->assertJsonPath('errors.code.0', 'Kode peralatan tidak dapat diubah.');
+
+        $this->assertDatabaseHas('equipment', ['id' => $item->id, 'code' => 'EQP-001', 'name' => 'Nama EQP-001']);
+        $this->assertDatabaseMissing('equipment', ['code' => 'EQP-999']);
+    }
+
+    public function test_admin_list_includes_the_code(): void
+    {
+        $this->createEquipment('EQP-001');
+
+        $this->actingAs($this->admin())
+            ->getJson('/api/equipment')
+            ->assertOk()
+            ->assertJsonPath('data.0.code', 'EQP-001');
+    }
+
+    public function test_viewer_response_never_contains_the_code(): void
+    {
+        $this->createEquipment('EQP-001');
+
+        // The fixture name contains the code text, so check the JSON key itself.
+        $this->actingAs($this->viewer())
+            ->getJson('/api/equipment')
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.code')
+            ->assertDontSee('"code"', false);
+    }
+
+    public function test_viewer_edit_page_does_not_render_the_code(): void
+    {
+        $item = $this->createEquipment('EQP-001');
+
+        $this->actingAs($this->viewer())
+            ->get("/equipment/{$item->id}/edit")
+            ->assertOk()
+            ->assertDontSee('name="code"', false)
+            ->assertDontSee('value="EQP-001"', false);
     }
 
     public function test_invalid_category_is_rejected(): void

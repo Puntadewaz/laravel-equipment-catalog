@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
  *
  * Access: the create page is guarded by route middleware (`can:create`). The edit
  * page is open to any signed-in user; users who cannot update get it rendered
- * read-only. Writes are still rejected by the API routes.
+ * read-only, and without the code field. Writes are still rejected by the API routes.
  */
 class EquipmentPageController extends Controller
 {
@@ -21,17 +21,19 @@ class EquipmentPageController extends Controller
     {
         return view('equipment.index', [
             'canManage' => $request->user()->can('create', Equipment::class),
+            'canSeeCode' => $request->user()->can('viewCode', Equipment::class),
             'categories' => $this->categories(),
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         return view('equipment.form', [
             'mode' => 'create',
             'equipment' => null,
             'categories' => $this->categories(),
             'readonly' => false,
+            'canSeeCode' => $request->user()->can('viewCode', Equipment::class),
         ]);
     }
 
@@ -42,6 +44,7 @@ class EquipmentPageController extends Controller
             'equipment' => $equipment,
             'categories' => $this->categories(),
             'readonly' => $request->user()->cannot('update', $equipment),
+            'canSeeCode' => $request->user()->can('viewCode', Equipment::class),
         ]);
     }
 

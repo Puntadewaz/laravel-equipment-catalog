@@ -39,14 +39,27 @@ class EquipmentSearchFilterTest extends TestCase
             ->assertExactJson(['message' => 'Unauthenticated.']);
     }
 
-    public function test_search_matches_code_case_insensitively(): void
+    public function test_admin_search_matches_code_case_insensitively(): void
+    {
+        $this->seedEquipment();
+
+        $this->listAs($this->admin(), ['search' => 'eqp-002'])
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.code', 'EQP-002');
+    }
+
+    /**
+     * Viewers cannot see codes, so a code search must not reveal one either.
+     */
+    public function test_viewer_search_does_not_match_on_code(): void
     {
         $this->seedEquipment();
 
         $this->list(['search' => 'eqp-002'])
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.code', 'EQP-002');
+            ->assertJsonPath('meta.total', 0)
+            ->assertJsonPath('meta.total_unfiltered', 3);
     }
 
     public function test_search_matches_name(): void
@@ -66,7 +79,7 @@ class EquipmentSearchFilterTest extends TestCase
         $this->list(['search' => '   bor   '])
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.code', 'EQP-001');
+            ->assertJsonPath('data.0.name', 'Bor Listrik');
     }
 
     public function test_blank_search_returns_everything(): void
@@ -88,7 +101,7 @@ class EquipmentSearchFilterTest extends TestCase
         $this->list(['search' => '100%'])
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.code', 'EQP-010');
+            ->assertJsonPath('data.0.name', 'Kabel 100% Tembaga');
 
         // No code or name contains an underscore, so "_" must match nothing.
         $this->list(['search' => '_'])
@@ -122,7 +135,7 @@ class EquipmentSearchFilterTest extends TestCase
         $this->list(['category_id' => $this->furniture->id])
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.code', 'EQP-003');
+            ->assertJsonPath('data.0.name', 'Kursi Kantor');
     }
 
     public function test_filter_by_status(): void
@@ -136,7 +149,7 @@ class EquipmentSearchFilterTest extends TestCase
         $this->list(['status' => 'inactive'])
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.code', 'EQP-002')
+            ->assertJsonPath('data.0.name', 'Gerinda Tangan')
             ->assertJsonPath('data.0.is_active', false);
 
         $this->list(['status' => 'all'])
@@ -158,7 +171,7 @@ class EquipmentSearchFilterTest extends TestCase
         $this->list(['search' => 'bor', 'category_id' => $this->electronics->id, 'status' => 'active'])
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.code', 'EQP-001');
+            ->assertJsonPath('data.0.name', 'Bor Listrik');
     }
 
     public function test_empty_query_params_are_treated_as_no_filter(): void
@@ -227,15 +240,33 @@ class EquipmentSearchFilterTest extends TestCase
     /**
      * @param  array<string, mixed>  $query
      */
+    /**
+     * Lists as a viewer, the role the browser list uses by default.
+     *
+     * @param  array<string, mixed>  $query
+     */
     private function list(array $query = []): TestResponse
     {
-        return $this->actingAs($this->viewer())
+        return $this->listAs($this->viewer(), $query);
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     */
+    private function listAs(User $user, array $query = []): TestResponse
+    {
+        return $this->actingAs($user)
             ->getJson('/api/equipment'.($query === [] ? '' : '?'.http_build_query($query)));
     }
 
     private function viewer(): User
     {
         return User::factory()->create(['role' => UserRole::Viewer]);
+    }
+
+    private function admin(): User
+    {
+        return User::factory()->create(['role' => UserRole::Admin]);
     }
 
     private function seedEquipment(): void

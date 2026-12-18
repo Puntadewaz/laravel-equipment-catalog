@@ -21,18 +21,24 @@ class Equipment extends Model
     }
 
     /**
-     * Case-insensitive match on code or name.
+     * Case-insensitive match on name, and on code when $includeCode is true.
+     *
+     * Viewers search by name only: matching on code would let them discover codes they cannot see.
      *
      * `%` and `_` in the term are literal characters, not wildcards. The explicit
      * ESCAPE clause keeps this working on both MySQL and SQLite.
      */
-    public function scopeSearch(Builder $query, string $term): Builder
+    public function scopeSearch(Builder $query, string $term, bool $includeCode = true): Builder
     {
         $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
 
-        return $query->where(fn (Builder $inner) => $inner
-            ->whereRaw("equipment.code LIKE ? ESCAPE '!'", [$pattern])
-            ->orWhereRaw("equipment.name LIKE ? ESCAPE '!'", [$pattern]));
+        return $query->where(function (Builder $inner) use ($pattern, $includeCode): void {
+            $inner->whereRaw("equipment.name LIKE ? ESCAPE '!'", [$pattern]);
+
+            if ($includeCode) {
+                $inner->orWhereRaw("equipment.code LIKE ? ESCAPE '!'", [$pattern]);
+            }
+        });
     }
 
     public function scopeInCategory(Builder $query, int $categoryId): Builder

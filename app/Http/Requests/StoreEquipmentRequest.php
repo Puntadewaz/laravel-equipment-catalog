@@ -27,4 +27,14 @@ class StoreEquipmentRequest extends FormRequest
             'is_active' => ['required', 'boolean'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'code.unique' => 'Kode peralatan sudah dipakai.',
+        ];
+    }
 }
